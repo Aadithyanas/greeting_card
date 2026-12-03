@@ -1,0 +1,36 @@
+{
+  "hdri": {
+    "enabled": false,
+    "file": "sky.hdr",
+    "useAsBackground": true,
+    "backgroundBlurriness": 0.02,
+    "backgroundIntensity": 0.82
+  },
+  "models": [
+    {
+      "name": "hero-tree",
+      "enabled": false,
+      "file": "tree.glb",
+      "targetHeight": 11.8,
+      "position": [0, 0.08, 0],
+      "rotationY": 0
+    },
+    {
+      "name": "nordic-cabin",
+      "enabled": false,
+      "file": "cabin.glb",
+      "targetHeight": 5.2,
+      "position": [-14, 0, -14],
+      "rotationY": 0.5
+    },
+    {
+      "name": "reindeer",
+      "enabled": false,
+      "file": "reindeer.glb",
+      "targetHeight": 2.2,
+      "position": [-8.5, 0, 5.5],
+      "rotationY": 1.1,
+      "interactive": "reindeer"
+    }
+  ]
+}

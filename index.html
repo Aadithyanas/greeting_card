@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#040812">
+  <meta name="description" content="一封来自北极的圣诞祝福信，与一座电影级实时渲染的中文 3D 圣诞奇境：3D 极光穹顶、镜面冰湖、悬浮轨道画廊、冰晶许愿亭、极地列车与 12 种摄像头手势互动。">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <title>圣诞奇境 — 致你的圣诞来信</title>
+  <link rel="stylesheet" href="./src/style.css">
+</head>
+<body class="letter-open" data-mood="aurora">
+  <div class="fallback-scene" aria-hidden="true">
+    <div class="fallback-aurora"></div>
+    <div class="fallback-tree"></div>
+  </div>
+  <main id="experience" aria-label="可交互的中文 3D 圣诞奇境">
+    <div id="canvas-host"></div>
+    <div id="click-ripples" class="click-ripples" aria-hidden="true"></div>
+    <div id="luxury-reticle" class="luxury-reticle" aria-hidden="true" hidden>
+      <span class="reticle-ring"></span>
+      <span class="reticle-core"></span>
+    </div>
+    <div class="atmosphere" aria-hidden="true"></div>
+    <div class="cinema-frame-marks ui-reveal" aria-hidden="true">
+      <i class="cf tl"></i><i class="cf tr"></i><i class="cf bl"></i><i class="cf br"></i>
+    </div>
+    <div id="magic-flash" class="magic-flash" aria-hidden="true"></div>
+    <section id="magic-announcement" class="magic-announcement" aria-live="polite" aria-atomic="true">
+      <p id="magic-kicker">手势魔法</p>
+      <strong id="magic-title">星河绽放</strong>
+      <span id="magic-subtitle">你的心愿，正在照亮冬夜</span>
+      <i aria-hidden="true"></i>
+    </section>
+
+    <!-- 首屏：高定天鹅绒火漆 · 北极圣诞典藏邀请函 -->
+    <section id="letter-overlay" class="letter-overlay" role="dialog" aria-modal="true" aria-labelledby="letter-heading">
+      <div class="letter-ambient-veil" aria-hidden="true"></div>
+      <div class="letter-sparkles" aria-hidden="true">
+        <span>✦</span><span>✧</span><span>·</span><span>✦</span><span>✧</span><span>·</span><span>✧</span><span>✦</span><span>·</span><span>✧</span><span>✦</span><span>·</span>
+      </div>
+      <div id="envelope-sparks" class="envelope-sparks" aria-hidden="true"></div>
+      <div class="letter-stage">
+        <div id="letter-envelope" class="letter-envelope" role="button" tabindex="0" aria-label="轻触火漆印，拆开圣诞祝福信">
+          <div class="envelope-shadow" aria-hidden="true"></div>
+          <div class="envelope-back"></div>
+          <div class="envelope-paper-peek">
+            <span class="peek-ornament">✦</span>
+            <span>NOËL · ATELIER DU PÔLE NORD · MMXXVI</span>
+            <span class="peek-ornament">✦</span>
+          </div>
+          <div class="envelope-pocket" aria-hidden="true"></div>
+          <div class="envelope-flap">
+            <div class="flap-v-shape"></div>
+            <div class="flap-gold-line"></div>
+            <div class="envelope-flap-meta">
+              <p class="envelope-postmark">90°N · 北极星邮局典藏特递 · DEC 25</p>
+            </div>
+          </div>
+          <div class="envelope-front">
+            <div class="envelope-sheen" aria-hidden="true"></div>
+            <div class="envelope-inner-border"></div>
+            <div class="envelope-corner tl" aria-hidden="true"></div>
+            <div class="envelope-corner tr" aria-hidden="true"></div>
+            <div class="envelope-corner bl" aria-hidden="true"></div>
+            <div class="envelope-corner br" aria-hidden="true"></div>
+            <div class="envelope-address">
+              <strong>致 · 今夜屏幕前的你</strong>
+              <span>轻触火漆印 · 拆封冬夜星河来信</span>
+            </div>
+          </div>
+          <div class="wax-seal" aria-hidden="true">
+            <svg class="wax-blob" viewBox="0 0 120 120">
+              <defs>
+                <radialGradient id="waxGrad" cx="35%" cy="30%" r="72%">
+                  <stop offset="0%" stop-color="#e04358"/>
+                  <stop offset="52%" stop-color="#961528"/>
+                  <stop offset="100%" stop-color="#4e0814"/>
+                </radialGradient>
+              </defs>
+              <path fill="url(#waxGrad)" d="M60 4C73 4 82 11 91 17C101 24 112 34 114 48C116 61 110 73 105 84C99 96 89 109 75 113C62 117 48 113 36 107C23 101 11 91 7 77C3 63 9 49 14 36C19 23 28 11 41 7C47 5 54 4 60 4Z"/>
+              <circle cx="60" cy="60" r="42" fill="none" stroke="rgba(246,218,158,0.58)" stroke-width="1.5"/>
+              <circle cx="60" cy="60" r="37" fill="none" stroke="rgba(68,8,16,0.55)" stroke-width="1.6"/>
+              <path d="M60 32 L64.5 52.5 L84 60 L64.5 67.5 L60 88 L55.5 67.5 L36 60 L55.5 52.5 Z" fill="#fae2ad"/>
+              <path d="M60 42 L62.5 55 L74 60 L62.5 65 L60 78 L57.5 65 L46 60 L57.5 55 Z" fill="#fff6de" opacity="0.9"/>
+            </svg>
+          </div>
+        </div>
+
+        <article id="letter-card" class="letter-card" aria-hidden="true">
+          <div class="letter-frame">
+            <svg class="letter-corner-svg tl" viewBox="0 0 36 36" aria-hidden="true"><path d="M2 34V6a4 4 0 0 1 4-4h28M2 14h10V2M12 12l7 7"/></svg>
+            <svg class="letter-corner-svg tr" viewBox="0 0 36 36" aria-hidden="true"><path d="M2 34V6a4 4 0 0 1 4-4h28M2 14h10V2M12 12l7 7"/></svg>
+            <svg class="letter-corner-svg bl" viewBox="0 0 36 36" aria-hidden="true"><path d="M2 34V6a4 4 0 0 1 4-4h28M2 14h10V2M12 12l7 7"/></svg>
+            <svg class="letter-corner-svg br" viewBox="0 0 36 36" aria-hidden="true"><path d="M2 34V6a4 4 0 0 1 4-4h28M2 14h10V2M12 12l7 7"/></svg>
+            <div class="letter-crest" aria-hidden="true"><i></i><span>✦</span><i></i></div>
+            <p class="letter-kicker">NORTH POLE EDITION · MMXXVI</p>
+            <h2 id="letter-heading">圣诞快乐</h2>
+            <p class="letter-salutation">亲爱的你：</p>
+            <div class="letter-body">
+              <p>愿这个冬夜的每一片落雪，都替你接住这一年的奔波与疲惫。</p>
+              <p>愿炉火常暖，星光满怀，所有安静许下的心愿，终会在不经意间发光。</p>
+              <p>此刻，极光幕帘已在镜面冰湖上空流转，水晶城堡、极地列车与悬浮画廊皆已点亮——留下一句今夜心愿，或直接推开夜色，步入这场为你准备的冬日电影吧。</p>
+            </div>
+            <div class="letter-wish-box">
+              <label for="letter-wish-input">✦ 留下一句今夜心愿（步入时化作天灯升空）</label>
+              <input id="letter-wish-input" type="text" maxlength="36" placeholder="写下你的圣诞心愿，或轻点下方灵感…" autocomplete="off">
+              <div class="wish-chips" data-target="letter-wish-input" aria-label="快捷心愿灵感">
+                <button type="button" data-wish="愿新的一年平安顺遂，所爱皆在身边">平安顺遂</button>
+                <button type="button" data-wish="愿万事胜意，星河长明">星河长明</button>
+                <button type="button" data-wish="愿岁岁常欢愉，冬夜总有暖光">岁岁欢愉</button>
+                <button type="button" data-wish="愿所有奔赴，终有温柔回响">温柔回响</button>
+              </div>
+            </div>
+            <div class="letter-sign">
+              <span>北极守信人 · 敬上</span>
+              <small>冬夜星河 · 平安喜乐</small>
+            </div>
+            <div class="letter-actions">
+              <button id="letter-enter" class="letter-enter" type="button">
+                <span>启幕冬夜奇境</span>
+                <b aria-hidden="true">✦</b>
+              </button>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 写下专属圣诞心愿弹窗 -->
+    <section id="wish-modal" class="wish-modal glass" role="dialog" aria-modal="true" aria-labelledby="wish-modal-title" hidden>
+      <div class="panel-heading">
+        <div><p>NORTH POLE LANTERN · 放飞专属天灯</p><h2 id="wish-modal-title">写下圣诞心愿</h2></div>
+        <button id="wish-close" class="close-button" type="button" aria-label="关闭许愿窗">×</button>
+      </div>
+      <form id="wish-form">
+        <label class="setting-label" for="wish-input">你的冬日心愿</label>
+        <input id="wish-input" class="wish-input" type="text" maxlength="42" placeholder="例如：愿新的一年平安顺遂，所爱皆在身边" autocomplete="off">
+        <div class="wish-chips wish-chips-dark" data-target="wish-input" aria-label="快捷心愿灵感">
+          <button type="button" data-wish="愿新的一年平安顺遂，所爱皆在身边">平安顺遂</button>
+          <button type="button" data-wish="愿星河常伴，所有期待如约而至">星河常伴</button>
+          <button type="button" data-wish="愿炉火常暖，凛冬散尽星河长明">炉火常暖</button>
+          <button type="button" data-wish="愿所念之人平安喜乐，万事胜意">平安喜乐</button>
+        </div>
+        <button class="wish-submit" type="submit">放飞心愿天灯 ✦</button>
+      </form>
+    </section>
+
+    <!-- 3D 世界坐标空间标注（支持智能左右翻转防溢出） -->
+    <div id="world-tooltip" class="world-tooltip" aria-hidden="true" hidden>
+      <span class="wt-dot"></span>
+      <span class="wt-line"></span>
+      <div class="wt-card">
+        <div class="wt-head">
+          <em id="wt-tag" class="wt-tag">地标</em>
+          <strong id="wt-title">水晶星尖</strong>
+        </div>
+        <small id="wt-hint">点击召唤北极流星雨</small>
+      </div>
+    </div>
+
+    <!-- 纯净观影模式退出按钮 -->
+    <button id="cinema-exit" class="cinema-exit glass" type="button" aria-label="退出沉浸观影模式" hidden>
+      <span>退出沉浸观影 · H</span>
+    </button>
+
+    <!-- 顶部高定杂志感悬浮栏 -->
+    <header class="top-spatial-bar ui-reveal">
+      <div class="brand-pill">
+        <div class="brand-text">
+          <p class="brand-eyebrow">NORTH POLE ATELIER · MMXXVI</p>
+          <h1>圣诞<em>奇境</em></h1>
+          <span class="scene-state-row">
+            <i class="state-pulse" aria-hidden="true"></i>
+            <span id="scene-state">极光深冬 · 实时渲染</span>
+            <button id="quality-pill" class="quality-pill" type="button" aria-label="切换画面品质">
+              <em id="quality-pill-tier">电影超清</em>
+              <b id="quality-pill-fps">60 FPS</b>
+            </button>
+          </span>
+        </div>
+        <div class="mood-bar glass" role="group" aria-label="一键切换光影氛围">
+          <button type="button" data-mood="aurora" class="active"><i class="mood-orb orb-aurora"></i>极光</button>
+          <button type="button" data-mood="bluehour"><i class="mood-orb orb-rose"></i>玫瑰蓝调</button>
+          <button type="button" data-mood="moonlit"><i class="mood-orb orb-ice"></i>银月</button>
+          <button type="button" data-mood="hearth"><i class="mood-orb orb-hearth"></i>炉火</button>
+        </div>
+      </div>
+
+      <div class="top-right-cluster">
+        <nav class="top-controls glass" aria-label="奇境核心控制">
+          <button id="music-toggle" class="icon-button" type="button" aria-label="开启圣诞音乐" aria-pressed="false" data-tooltip="圣诞音乐 · B">
+            <svg class="icon-music-note" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12M9 10l10-2"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>
+            <span class="music-eq" aria-hidden="true"><i></i><i></i><i></i></span>
+          </button>
+          <button id="wish-modal-toggle" class="icon-button" type="button" aria-label="写下圣诞心愿" data-tooltip="许愿放灯 · W">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v2.5M6 6l1.8 1.8M18 6l-1.8 1.8M8 10h8l-1.2 8.2a2 2 0 0 1-2 1.8h-1.6a2 2 0 0 1-2-1.8L8 10Z"/></svg>
+          </button>
+          <button id="gallery-toggle" class="icon-button" type="button" aria-label="打开冬日摄影集" data-tooltip="冬日摄影集 · G">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="1.5"/><circle cx="9" cy="10" r="1.8"/><path d="m4 17 5-4 4 3 3-2 5 3.5"/></svg>
+          </button>
+          <span class="control-divider" aria-hidden="true"></span>
+          <button id="cinema-toggle" class="icon-button tooltip-end" type="button" aria-label="沉浸观影模式" aria-pressed="false" data-tooltip="沉浸观影 · H">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-6.2 10-6.2S22 12 22 12s-3.5 6.2-10 6.2S2 12 2 12Z"/><circle cx="12" cy="12" r="2.6"/></svg>
+          </button>
+          <button id="settings-toggle" class="icon-button tooltip-end" type="button" aria-label="更多工具与场景设置" aria-expanded="false" aria-controls="settings-panel" data-tooltip="工具与设置">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h3M11 17h9M14 4.5v5M7 14.5v5"/></svg>
+          </button>
+        </nav>
+
+        <!-- 鎏金礼盒进度胶囊 -->
+        <section class="gift-quest glass" aria-label="五份心愿礼物任务">
+          <div class="quest-info">
+            <span class="quest-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><rect x="3.5" y="9" width="17" height="11.5" rx="2"/><path d="M2.5 9h19v3h-19zM12 9v11.5M12 9c-1.8 0-4.2-1-4.2-2.7 0-1.3 1.1-2.3 2.4-2.3 1.4 0 1.8 1.5 1.8 5zm0 0c1.8 0 4.2-1 4.2-2.7 0-1.3-1.1-2.3-2.4-2.3-1.4 0-1.8 1.5-1.8 5z"/></svg>
+            </span>
+            <strong id="gift-count">0 / 5</strong>
+            <div class="quest-pips" id="gift-pips" aria-hidden="true">
+              <i></i><i></i><i></i><i></i><i></i>
+            </div>
+            <div class="quest-progress" aria-hidden="true" hidden><span id="gift-progress"></span></div>
+          </div>
+          <button id="gift-locate" type="button"><span>寻礼</span></button>
+        </section>
+
+        <!-- GTA 开放世界行动状态条（仅在开放探索模式显示，零重叠） -->
+        <section id="gta-action-hud" class="gta-action-hud glass" aria-label="开放世界行动状态" hidden>
+          <div class="gta-hud-top">
+            <div id="gta-stars" class="gta-stars" aria-label="圣诞传奇星级">
+              <i>★</i><i>★</i><i>★</i><i>★</i><i>★</i>
+            </div>
+            <div class="gta-score-wrap">
+              <strong id="gta-score">0</strong>
+              <span id="gta-combo" hidden>×1</span>
+            </div>
+          </div>
+          <div class="gta-hud-mid">
+            <span id="gta-weapon-name">极光霜刃</span>
+            <small id="gta-weapon-tag">近战连斩</small>
+          </div>
+          <div class="gta-stamina-track" aria-label="体能星槽">
+            <span id="gta-stamina-fill"></span>
+          </div>
+        </section>
+      </div>
+    </header>
+
+    <!-- 右侧工具与场景设置浮窗 -->
+    <section id="settings-panel" class="settings-panel glass" aria-label="场景设置" hidden>
+      <div class="panel-heading"><div><p>ATELIER CONTROLS</p><h2>奇境工具与设置</h2></div><button id="settings-close" class="close-button" type="button" aria-label="关闭设置">×</button></div>
+      <div class="toolbox-grid" aria-label="快捷工具">
+        <button id="letter-toggle" class="tool-tile" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/></svg><span>圣诞来信</span></button>
+        <button id="sound-toggle" class="tool-tile" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9v6h4l5 4V5L9 9H5Z"/><path class="sound-waves" d="M17 9c1.4 1.6 1.4 4.4 0 6"/></svg><span>场景音效</span></button>
+        <button id="capture-toggle" class="tool-tile" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h4l2-3h4l2 3h4v13H4V7Z"/><circle cx="12" cy="13" r="4"/></svg><span>拍明信片</span></button>
+        <button id="reset-camera" class="tool-tile" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a8 8 0 1 1 2.3 6M4 5v6h6"/></svg><span>重置全景</span></button>
+        <button id="wand-toggle" class="tool-tile" type="button" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 19 12-12M14 4l1-2M19 8l2-1M17 14l2 1"/></svg><span>指针魔法</span></button>
+        <button id="fullscreen-toggle" class="tool-tile" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg><span>全屏奇境</span></button>
+      </div>
+      <div class="settings-row-pair">
+        <div class="settings-field">
+          <label class="setting-label" for="quality-select">画面品质</label>
+          <select id="quality-select">
+            <option value="auto">智能自适应</option>
+            <option value="ultra">电影超清 (Ultra)</option>
+            <option value="high">高画质 (High)</option>
+            <option value="medium">均衡流畅 (Medium)</option>
+            <option value="low">极速节能 (Low)</option>
+          </select>
+        </div>
+        <div class="settings-field">
+          <label class="setting-label" for="volume-control">总音量 <output id="volume-value">60%</output></label>
+          <input id="volume-control" type="range" min="0" max="100" value="60" aria-label="总音量">
+        </div>
+      </div>
+      <label class="toggle-row"><span>减少动态效果</span><input id="motion-toggle" type="checkbox"><span class="toggle-track" aria-hidden="true"></span></label>
+      <div class="asset-import-box">
+        <input id="asset-import-input" type="file" accept=".glb,.gltf,.hdr" multiple hidden>
+        <button id="asset-import-btn" class="asset-import-btn" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9L12 3Zm0 0v9m0 0 8-4.5M12 12 4 7.5"/></svg>
+          <span>导入 3D 模型 (.glb) / HDRI (.hdr)</span>
+        </button>
+        <small>支持将本地 .glb 或 .hdr 文件直接拖入画面实时替换</small>
+      </div>
+      <div class="camera-presets" aria-label="电影镜头章节">
+        <p class="setting-label">镜头章节</p>
+        <button type="button" data-camera="panorama" class="active">01 · 奇境全景</button>
+        <button type="button" data-camera="photos">02 · 悬浮画廊</button>
+        <button type="button" data-camera="train">03 · 极地列车</button>
+        <button type="button" data-camera="ferris">04 · 极光摩天轮</button>
+        <button type="button" data-camera="carousel">05 · 旋转木马</button>
+        <button type="button" data-camera="star">06 · 水晶星尖</button>
+      </div>
+    </section>
+
+    <!-- 弹出式 12 种手势与魔法指挥面板（全定制几何星轨图标，无 Emoji） -->
+    <aside id="magic-dock" class="gesture-guide glass" aria-label="12 种手势与魔法互动" hidden>
+      <div class="dock-header">
+        <div class="dock-tabs" role="tablist">
+          <button id="tab-basic" type="button" role="tab" aria-selected="true" class="active">基础魔法 · 01–06</button>
+          <button id="tab-advanced" type="button" role="tab" aria-selected="false">进阶手势 · 07–12</button>
+        </div>
+        <button id="dock-collapse" class="close-button" type="button" aria-label="关闭魔法面板">×</button>
+      </div>
+      <div id="dock-body" class="dock-body">
+        <div id="gesture-panel-basic" class="gesture-list">
+          <button type="button" data-magic="scatter">
+            <span class="gesture-glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2"/><path d="M12 3.5c4.7 0 8.5 3.8 8.5 8.5M12 20.5c-4.7 0-8.5-3.8-8.5-8.5M6.2 6.2c3.2-1.8 7.5-.7 9.4 2.5M17.8 17.8c-3.2 1.8-7.5.7-9.4-2.5"/></svg></span>
+            <span class="gesture-copy"><strong>星河旋涡 · 张掌</strong><small>树体化作三臂旋转银河</small></span>
+            <span class="gesture-key">1</span>
+          </button>
+          <button type="button" data-magic="gather">
+            <span class="gesture-glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 6.5 11.5h3.2L5.5 18h13l-4.2-6.5h3.2L12 3Z"/><path d="M12 18v3"/></svg></span>
+            <span class="gesture-copy"><strong>万星归树 · 握拳</strong><small>星辰回漩重塑圣诞树</small></span>
+            <span class="gesture-key">2</span>
+          </button>
+          <button type="button" data-magic="pinch">
+            <span class="gesture-glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 16.5 12 12 21 7.5 12 12 3Z"/><path d="M7.5 12h9"/></svg></span>
+            <span class="gesture-copy"><strong>摘星入掌 · 捏合</strong><small>捏合摘取并牵引浮空水晶</small></span>
+            <span class="gesture-key">3</span>
+          </button>
+          <button type="button" data-magic="wind">
+            <span class="gesture-glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 9h11.5a2.5 2.5 0 1 0-2.2-3.7M3 13h15a2.5 2.5 0 1 1-2.2 3.7M3 17h7.5"/></svg></span>
+            <span class="gesture-copy"><strong>风之指挥 · 移掌</strong><small>指挥雪浪、丝带与极光</small></span>
+            <span class="gesture-key">4</span>
+          </button>
+          <button type="button" data-magic="fireworks">
+            <span class="gesture-glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v5M12 16v5M3 12h5M16 12h5M5.6 5.6l3.5 3.5M14.9 14.9l3.5 3.5M18.4 5.6l-3.5 3.5M9.1 14.9l-3.5 3.5"/><circle cx="12" cy="12" r="1.5"/></svg></span>
+            <span class="gesture-copy"><strong>圣诞终章 · 双掌</strong><small>点亮五彩礼花与极光盛典</small></span>
+            <span class="gesture-key">5</span>
+          </button>
+          <button type="button" data-magic="snow">
+            <span class="gesture-glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5 4.2 16.5M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5"/></svg></span>
+            <span class="gesture-copy"><strong>月光雪舞 · 双击</strong><small>长按张掌或双击唤醒雪舞</small></span>
+            <span class="gesture-key">6</span>
+          </button>
+        </div>
+        <div id="gesture-panel-advanced" class="gesture-list" hidden>
+          <button type="button" data-magic="rotate">
+            <span class="gesture-glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/></svg></span>
+            <span class="gesture-copy"><strong>单指环绕 · 食指</strong><small>移动食指自由环绕全景视角</small></span>
+            <span class="gesture-key">7</span>
+          </button>
+          <button type="button" data-magic="photos">
+            <span class="gesture-glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="1.5"/><path d="M8 15.5 11.2 12l2.5 2.5 2.3-2 4 3.5"/><circle cx="8.5" cy="9.5" r="1.2"/></svg></span>
+            <span class="gesture-copy"><strong>悬浮画廊 · 剪刀手</strong><small>展开 3D 弧形相框 · 挥手翻页</small></span>
+            <span class="gesture-key">8</span>
+          </button>
+          <button type="button" data-magic="wish">
+            <span class="gesture-glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7.5 4c4.5 3.5 4.5 12.5 9 16M16.5 4c-4.5 3.5-4.5 12.5-9 16M8.5 8h7M8.5 16h7"/></svg></span>
+            <span class="gesture-copy"><strong>双螺旋塔 · 三指</strong><small>编织极光双螺旋并放飞天灯</small></span>
+            <span class="gesture-key">9</span>
+          </button>
+          <button type="button" data-magic="party">
+            <span class="gesture-glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 15 12 4l8 11-8 5-8-5Z"/><path d="M12 4v16"/></svg></span>
+            <span class="gesture-copy"><strong>极光派对 · 摇滚</strong><small>树灯流光律动 · 列车鸣笛加速</small></span>
+            <span class="gesture-key">0</span>
+          </button>
+          <button type="button" data-magic="mood">
+            <span class="gesture-glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M18.5 14.5A7 7 0 0 1 9.5 5.5a7.5 7.5 0 1 0 9 9Z"/></svg></span>
+            <span class="gesture-copy"><strong>时辰流转 · OK</strong><small>循环切换四大极夜光影氛围</small></span>
+            <span class="gesture-key">M</span>
+          </button>
+          <button type="button" data-magic="prayer">
+            <span class="gesture-glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.6-8.6-8.8A4.8 4.8 0 0 1 12 6.8a4.8 4.8 0 0 1 8.6 4.4C19 15.4 12 20 12 20Z"/></svg></span>
+            <span class="gesture-copy"><strong>星辰爱心 · 合十</strong><small>3600 星辰化作跳动立体爱心</small></span>
+            <span class="gesture-key">P</span>
+          </button>
+        </div>
+        <p class="mouse-hint">点击城堡、摩天轮、列车、旋转木马、小雪狐、相框、礼盒与镜面冰湖皆有实时回应 · 长按画布可蓄力星尘</p>
+      </div>
+    </aside>
+
+    <!-- 盛典大秀实时幕次进度条 -->
+    <div id="show-stage-bar" class="show-stage-bar glass ui-reveal" role="status" aria-live="polite" hidden>
+      <div class="show-stage-meta">
+        <span class="show-live-dot" aria-hidden="true"></span>
+        <strong id="show-stage-act">第一幕 · 极光城堡与圣诞雪橇启幕</strong>
+        <span id="show-stage-time">00:00 / 00:36</span>
+        <button id="show-stage-stop" class="show-stage-stop" type="button">结束大秀</button>
+      </div>
+      <div class="show-stage-track"><span id="show-stage-fill"></span></div>
+    </div>
+
+    <!-- 底部轻盈交互探索引导条 -->
+    <div id="quick-hint-bar" class="quick-hint-bar glass ui-reveal" role="status" aria-live="polite">
+      <span id="quick-hint-step" class="qh-step" aria-hidden="true">01/05</span>
+      <span id="quick-hint-text">点击夜空任意位置绽放高空礼花，长按画布蓄力星尘</span>
+      <button id="quick-hint-action" class="qh-action" type="button">试一下</button>
+      <button id="quick-hint-next" class="qh-next" type="button" aria-label="下一条探索提示">›</button>
+      <button id="quick-hint-close" class="qh-close" type="button" aria-label="收起提示">×</button>
+    </div>
+
+    <!-- 底部零碰撞安全区总控轨（居中电影浮岛 + 右侧摄像头手势自适应共处） -->
+    <div class="bottom-hud-rail ui-reveal">
+      <div class="bottom-rail-spacer" aria-hidden="true"></div>
+
+      <nav class="cinema-dock glass" aria-label="电影镜头与魔法总控">
+        <div class="chapter-rail">
+          <button type="button" data-camera="panorama" class="active"><span>01</span>全景</button>
+          <button type="button" data-camera="photos"><span>02</span>画廊</button>
+          <button type="button" data-camera="heartwall"><span>♥</span>爱心墙</button>
+          <button type="button" data-camera="train"><span>03</span>列车</button>
+          <button type="button" data-camera="ferris"><span>04</span>摩天轮</button>
+          <button type="button" data-camera="carousel"><span>05</span>木马</button>
+          <button type="button" data-camera="star"><span>06</span>星尖</button>
+        </div>
+        <span class="dock-sep" aria-hidden="true"></span>
+        <button id="explore-toggle" class="tour-btn explore-mode-btn" type="button" aria-pressed="false" aria-label="进入开放世界自由探索与战斗">
+          <svg class="btn-glyph" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5.5" r="2.4"/><path d="M9.5 11.2 12 9.5l2.5 1.7 3.2-.6M12 9.5v5.2l-3.4 4.8M12 14.7l3.2 4.8M8.8 11.8 6.5 14.2"/></svg>
+          <strong>开放探索</strong>
+        </button>
+        <button id="grand-show-toggle" class="tour-btn grand-show-btn" type="button" aria-pressed="false" aria-label="播放 36 秒圣诞奇境盛典大秀（大拇指点赞手势也可直接开启）" title="点击或比出大拇指点赞手势开启盛典大秀">
+          <svg class="btn-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.5 2.1 6.4 6.4 2.1-6.4 2.1-2.1 6.4-2.1-6.4-6.4-2.1 6.4-2.1L12 2.5Z"/></svg>
+          <strong>盛典大秀</strong>
+        </button>
+        <button id="tour-toggle" class="tour-btn" type="button" aria-pressed="false" aria-label="一键电影镜头巡礼">
+          <svg class="btn-glyph" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M10 8.8 15.5 12 10 15.2V8.8Z"/></svg>
+          <strong>漫游</strong>
+        </button>
+        <button id="magic-drawer-toggle" class="magic-drawer-btn" type="button" aria-expanded="false" aria-controls="magic-dock">
+          <svg class="btn-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.8 5.8l2.8 2.8M15.4 15.4l2.8 2.8M18.2 5.8l-2.8 2.8M8.6 15.4l-2.8 2.8"/></svg>
+          <strong>魔法手势</strong>
+        </button>
+      </nav>
+
+      <!-- GTA 开放世界底部装备快切与操作栏（仅在开放探索模式显示） -->
+      <nav id="gta-weapon-bar" class="gta-weapon-bar glass" aria-label="开放世界装备与攻击快捷栏" hidden>
+        <button type="button" class="gw-slot active" data-weapon="0">
+          <em>1</em>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5 9 15M6 12l6 6M5 19l3-3"/></svg>
+          <span>霜刃</span>
+        </button>
+        <button type="button" class="gw-slot" data-weapon="1">
+          <em>2</em>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11h14l3 2-1 2h-6l-2 4H8l1-4H4zM17 11V9h2"/></svg>
+          <span>雪炮</span>
+        </button>
+        <button type="button" class="gw-slot" data-weapon="2">
+          <em>3</em>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 15 9M16 4l1.2 2.8L20 8l-2.8 1.2L16 12l-1.2-2.8L12 8l2.8-1.2z"/></svg>
+          <span>星杖</span>
+        </button>
+        <button type="button" class="gw-slot" data-weapon="3">
+          <em>4</em>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14 15 6l3 4-11 8-3-4Zm11-8 4-1-1 4"/></svg>
+          <span>礼花炮</span>
+        </button>
+        <span class="dock-sep" aria-hidden="true"></span>
+        <button id="gta-wheel-btn" type="button" class="gw-action"><span>装备轮盘</span><kbd>Q</kbd></button>
+        <button id="gta-attack-btn" type="button" class="gw-action gw-fire"><span>攻击</span><kbd>左键</kbd></button>
+        <button id="gta-exit-btn" type="button" class="gw-action gw-exit"><span>返回全景</span><kbd>F</kbd></button>
+      </nav>
+
+      <div class="bottom-rail-right">
+        <section id="camera-panel" class="camera-panel glass" aria-label="摄像头手势控制">
+          <div class="camera-heading">
+            <div><span class="camera-status-dot" id="camera-dot"></span><span id="camera-status">12 种手势</span></div>
+            <button id="camera-close" class="close-button" type="button" aria-label="关闭摄像头" hidden>×</button>
+          </div>
+          <div id="camera-stage" class="camera-stage">
+            <canvas id="hand-canvas" width="320" height="180" aria-label="本地摄像头与手部关键点预览"></canvas>
+            <div id="camera-placeholder" class="camera-placeholder">
+              <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 22v-9a3 3 0 0 1 6 0v8-12a3 3 0 0 1 6 0v13-10a3 3 0 0 1 6 0v15c0 9-6 15-15 15h-2c-5 0-8-2-11-6L7 26a3 3 0 0 1 5-4l6 6V10a3 3 0 0 1 6 0v12Z"/></svg>
+              <p>纯本地识别 · 视频不上传</p>
+            </div>
+            <div id="gesture-badge" class="gesture-badge" hidden><span></span><strong>张开手掌</strong></div>
+          </div>
+          <button id="camera-enable" class="camera-enable" type="button">
+            <svg class="btn-glyph" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6.5" width="13.5" height="11" rx="2"/><path d="m16.5 10.5 4.5-2.5v8l-4.5-2.5"/></svg>
+            <span>手势摄像头</span>
+          </button>
+          <p id="camera-message" class="camera-message" role="status">12 种单/双手手势 · 纯本地运行</p>
+        </section>
+      </div>
+    </div>
+
+    <div id="hand-cursor" class="hand-cursor" aria-hidden="true" hidden><span></span><strong>识别到手部</strong></div>
+    <div id="photo-gesture-guide" class="photo-gesture-guide" role="status" hidden>
+      <span>3D 悬浮画廊手势</span><strong>左右挥手切换 · 滚轮翻页 · 移动手掌选定</strong><small>点击或捏合放大 · 握拳返回 · 单指环绕</small>
+    </div>
+    <nav id="photo-browse-controls" class="photo-browse-controls glass" aria-label="3D 悬浮画廊浏览控制" hidden>
+      <div class="photo-wall-meta">
+        <span id="photo-wall-index">01 / 08</span>
+        <strong id="photo-wall-title">炉火旁的圣诞</strong>
+        <small id="photo-wall-desc">千万盏微小的灯，照亮同一个叫做家的地方。</small>
+      </div>
+      <div id="photo-wall-dots" class="photo-wall-dots" aria-label="快速切换悬浮照片"></div>
+      <div class="photo-wall-actions">
+        <button id="photo-prev-frame" type="button" aria-label="上一张照片">← <span>上一张</span></button>
+        <button id="photo-open-frame" class="photo-open-frame" type="button">高清大图 ✦</button>
+        <button id="photo-next-frame" type="button" aria-label="下一张照片"><span>下一张</span> →</button>
+        <button id="photo-back-panorama" type="button" aria-label="返回奇境全景">返回全景</button>
+      </div>
+    </nav>
+
+    <section id="gallery" class="gallery-overlay" role="dialog" aria-modal="true" aria-labelledby="gallery-title" hidden>
+      <header class="gallery-header">
+        <div><p>NORTH POLE ARCHIVE · VOL. I</p><h2 id="gallery-title">冬日 <em>摄影集</em></h2></div>
+        <button id="gallery-close" class="gallery-close" type="button" aria-label="关闭摄影集">×</button>
+      </header>
+      <div class="gallery-toolbar">
+        <p>收藏光、落雪，以及每一个圣诞心愿。</p>
+        <div class="gallery-filters" aria-label="筛选照片">
+          <button type="button" data-filter="all" class="active" aria-pressed="true">全部</button>
+          <button type="button" data-filter="christmas" aria-pressed="false">圣诞</button>
+          <button type="button" data-filter="nature" aria-pressed="false">冬景</button>
+          <button type="button" data-filter="captures" aria-pressed="false">我的收藏 <span id="capture-count">0</span></button>
+        </div>
+        <input id="gallery-upload-input" type="file" accept="image/*" multiple hidden>
+        <button id="gallery-upload-btn" class="gallery-action" type="button"><span>上传照片挂上树</span><b>↑</b></button>
+        <button id="gallery-capture" class="gallery-action" type="button"><span>收藏当前场景</span><b>＋</b></button>
+      </div>
+      <div class="gallery-scroll"><div id="gallery-grid" class="gallery-grid" aria-live="polite"></div></div>
+      <footer class="gallery-footer"><span>摄影来源 PEXELS · 场景收藏仅保留在当前标签页</span><span>3D 悬浮画廊中的相框可直接滚轮切换与点击放大</span></footer>
+      <div id="photo-viewer" class="photo-viewer" hidden>
+        <button id="viewer-close" class="gallery-close" type="button" aria-label="关闭放大照片">×</button>
+        <button id="photo-prev" class="viewer-arrow prev" type="button" aria-label="上一张照片">←</button>
+        <figure class="viewer-figure">
+          <div class="viewer-image-wrap"><img id="photo-full" alt=""></div>
+          <figcaption><div><p id="photo-kicker"></p><h3 id="photo-title"></h3><span id="photo-description"></span></div><div class="viewer-actions"><button id="viewer-slideshow" class="viewer-slideshow" type="button">自动放映 ▶</button><a id="photo-source" href="https://www.pexels.com/" target="_blank" rel="noopener noreferrer">摄影来源 · Pexels ↗</a><a id="photo-download" href="/photos/golden-tree.webp" download>下载明信片 ↓</a></div></figcaption>
+          <div id="viewer-filmstrip" class="viewer-filmstrip" aria-label="照片缩略图胶片条"></div>
+        </figure>
+        <button id="photo-next" class="viewer-arrow next" type="button" aria-label="下一张照片">→</button>
+      </div>
+    </section>
+
+    <!-- GTA 开放世界小地图雷达 + 屏幕准星 + 近距地标互动提示 + 环形武器轮盘 -->
+    <aside id="gta-radar-wrap" class="gta-radar-wrap" aria-label="开放世界实时雷达" hidden>
+      <div class="gta-radar-frame">
+        <canvas id="gta-radar" width="144" height="144"></canvas>
+      </div>
+      <div class="gta-controls-legend">
+        <span><kbd>WASD</kbd>移动</span>
+        <span><kbd>Shift</kbd>冲刺</span>
+        <span><kbd>Space</kbd>跳跃</span>
+        <span><kbd>右键</kbd>瞄准</span>
+      </div>
+    </aside>
+
+    <div id="aim-reticle" class="aim-reticle" aria-hidden="true" hidden>
+      <i class="ar-top"></i><i class="ar-right"></i><i class="ar-bottom"></i><i class="ar-left"></i>
+      <span class="ar-dot"></span>
+    </div>
+
+    <div id="interact-prompt" class="interact-prompt glass" role="status" aria-live="polite" hidden>
+      <kbd>E</kbd>
+      <strong id="interact-name">极光水晶城堡</strong>
+      <span id="interact-action">释放城堡皇家礼花</span>
+    </div>
+
+    <section id="weapon-wheel" class="weapon-wheel" role="dialog" aria-label="装备武器轮盘" hidden>
+      <div class="ww-backdrop"></div>
+      <div class="ww-dial">
+        <div class="ww-ring"></div>
+        <button type="button" class="ww-sector ww-n active" data-wheel-slot="0">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5 9 15M6 12l6 6M5 19l3-3"/></svg>
+          <strong>极光霜刃</strong>
+          <small>1 · 近战三连斩</small>
+        </button>
+        <button type="button" class="ww-sector ww-e" data-wheel-slot="1">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11h14l3 2-1 2h-6l-2 4H8l1-4H4zM17 11V9h2"/></svg>
+          <strong>皇家雪炮</strong>
+          <small>2 · 高速冰霜弹</small>
+        </button>
+        <button type="button" class="ww-sector ww-s" data-wheel-slot="2">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 15 9M16 4l1.2 2.8L20 8l-2.8 1.2L16 12l-1.2-2.8L12 8l2.8-1.2z"/></svg>
+          <strong>极光星杖</strong>
+          <small>3 · 追踪星法球</small>
+        </button>
+        <button type="button" class="ww-sector ww-w" data-wheel-slot="3">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14 15 6l3 4-11 8-3-4Zm11-8 4-1-1 4"/></svg>
+          <strong>盛典礼花炮</strong>
+          <small>4 · 烟花重爆破</small>
+        </button>
+        <div class="ww-center">
+          <span id="ww-tag">近战连斩</span>
+          <h3 id="ww-title">极光霜刃</h3>
+          <p id="ww-desc">三段冰刃连斩 · 终结旋风击飞</p>
+          <div class="ww-stats">
+            <div><label>威力</label><i><b id="ww-stat-power" style="width:84%"></b></i></div>
+            <div><label>射速</label><i><b id="ww-stat-speed" style="width:92%"></b></i></div>
+            <div><label>射程</label><i><b id="ww-stat-range" style="width:38%"></b></i></div>
+          </div>
+          <small class="ww-tip">点击或按 1–4 装备 · 再次按 Q 关闭</small>
+        </div>
+      </div>
+    </section>
+
+    <div id="toast" class="toast glass" role="status" aria-live="polite"><span class="toast-star">✦</span><div><strong></strong><p></p></div></div>
+    <div id="loading" class="loading-screen"><div class="loading-sigil">✦</div><p>正在点亮北极圣诞奇境</p><div class="loading-line"><span></span></div></div>
+    <div id="hud" aria-hidden="true"></div>
+  </main>
+  <script type="module" src="./src/scene.js"></script>
+</body>
+</html>
