@@ -103,6 +103,7 @@ export function createTreePhotos(scene, initialItems, { onTextureLoad, textures,
 
   // Soft warm spotlight illuminating the front-center stage photo in 3D Orbital Gallery mode
   const stageLight = new THREE.PointLight(0xffd994, 0, 14, 1.6);
+  stageLight.userData.perf = 'fx';
   stageLight.position.set(
     Math.cos(GALLERY_CENTER_ANGLE) * (GALLERY_RADIUS + 2.4),
     GALLERY_HEIGHT + 1.4,
@@ -247,6 +248,7 @@ export function createTreePhotos(scene, initialItems, { onTextureLoad, textures,
 
   // 4. Gentle Rose-Champagne Rim Accent Light on the Heart Wall
   const heartLight = new THREE.PointLight(0xffc2d4, 0, 16, 1.7);
+  heartLight.userData.perf = 'fx';
   heartLight.position.set(0, 0.8, 3.2);
   heartVfx.add(heartLight);
 
@@ -611,13 +613,15 @@ export function createTreePhotos(scene, initialItems, { onTextureLoad, textures,
       });
     },
     setQuality(tier) {
+      const medium = tier === 'medium';
       frames.forEach((frame, index) => {
         if (galleryMorph < 0.25) {
-          frame.userData.cord.visible = tier === 'high' || index % 2 === 0;
-          frame.userData.pin.visible = frame.userData.cord.visible;
+          const cordVisible = tier === 'high' || (medium ? index % 3 === 0 : index % 2 === 0);
+          frame.userData.cord.visible = cordVisible;
+          frame.userData.pin.visible = cordVisible;
         }
-        frame.userData.glass.visible = tier === 'high';
-        frame.userData.lampBar.visible = tier === 'high';
+        frame.userData.glass.visible = tier !== 'low';
+        frame.userData.lampBar.visible = tier !== 'low';
       });
     },
   };

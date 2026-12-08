@@ -311,6 +311,7 @@ export function createMagicShow(scene) {
   root.add(beam);
 
   const flash = new THREE.PointLight(0xffd77e, 0, 42, 2);
+  flash.userData.perf = 'fx';
   root.add(flash);
   const wind = createWindRibbons();
   root.add(wind.group);

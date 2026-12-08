@@ -176,8 +176,11 @@ export function createCinematicDetails(scene) {
       });
     },
     setQuality(tier) {
-      geometry.setDrawRange(0, tier === 'low' ? Math.floor(BOKEH_COUNT * 0.5) : BOKEH_COUNT);
-      lanterns.forEach((lantern, index) => { lantern.visible = tier === 'high' || index % 2 === 0; });
+      const medium = tier === 'medium';
+      geometry.setDrawRange(0, tier === 'high' ? BOKEH_COUNT : Math.floor(BOKEH_COUNT * (medium ? 0.78 : 0.5)));
+      lanterns.forEach((lantern, index) => {
+        lantern.visible = tier === 'high' || (medium ? index % 4 !== 3 : index % 2 === 0);
+      });
     },
   };
 }

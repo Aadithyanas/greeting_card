@@ -157,6 +157,13 @@ export function createChristmasTree(scene, textures) {
   tree.add(treeAO);
 
   const foliageUniforms = { uPulse: { value: 0 }, uTime: { value: 0 } };
+  // Theme uniforms: the whole tree can re-dress itself (ice, gold, sakura, aurora…) on the GPU.
+  const themeUniforms = {
+    uThemeA: { value: new THREE.Color(0x2f6b4c) },
+    uThemeB: { value: new THREE.Color(0x2f6b4c) },
+    uThemeMix: { value: 0 },
+    uGlow: { value: new THREE.Color(0.56, 0.30, 0.08) },
+  };
   const core = new THREE.Mesh(
     createCoreGeometry(),
     new THREE.MeshStandardMaterial({
@@ -256,6 +263,21 @@ export function createChristmasTree(scene, textures) {
     foliage.add(wood);
   }
 
+  // Shuffle sprig instances so reduced instance counts (distance LOD) still cover the whole
+  // tree evenly instead of dropping whole branches from one side.
+  const shuffleEntries = (bucket) => {
+    for (let i = bucket.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(random() * (i + 1));
+      const tmp = bucket[i];
+      bucket[i] = bucket[j];
+      bucket[j] = tmp;
+    }
+  };
+  for (let variant = 0; variant < 3; variant += 1) {
+    shuffleEntries(sprigBuckets[variant]);
+    shuffleEntries(snowBuckets[variant]);
+  }
+
   const sprigMeshes = [];
   const snowMeshes = [];
   for (let variant = 0; variant < 3; variant += 1) {
@@ -270,19 +292,25 @@ export function createChristmasTree(scene, textures) {
     // Rich UE5-style warm inner subsurface glow radiating through pine needles
     material.onBeforeCompile = (shader) => {
       shader.uniforms.uPulse = foliageUniforms.uPulse;
+      Object.assign(shader.uniforms, themeUniforms);
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', '#include <common>\nvarying vec3 vNeedleWorld;')
         .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvNeedleWorld = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;');
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform float uPulse;\nvarying vec3 vNeedleWorld;')
+        .replace('#include <common>', '#include <common>\nuniform float uPulse;\nuniform vec3 uThemeA;\nuniform vec3 uThemeB;\nuniform float uThemeMix;\nuniform vec3 uGlow;\nvarying vec3 vNeedleWorld;')
+        .replace('#include <color_fragment>', `#include <color_fragment>
+          float needleLum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+          vec3 themed = mix(uThemeA, uThemeB, smoothstep(1.2, 12.0, vNeedleWorld.y + sin(vNeedleWorld.x * 3.1 + vNeedleWorld.z * 2.3) * 0.9)) * (0.32 + needleLum * 5.6);
+          diffuseColor.rgb = mix(diffuseColor.rgb, themed, uThemeMix);
+        `)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
           float rDist = length(vNeedleWorld.xz);
           float hFade = smoothstep(0.6, 2.8, vNeedleWorld.y) * smoothstep(12.2, 7.2, vNeedleWorld.y);
           float innerGlow = exp(-rDist * 0.46) * hFade;
-          totalEmissiveRadiance += vec3(0.56, 0.30, 0.08) * innerGlow * (0.76 + uPulse * 0.72);
+          totalEmissiveRadiance += uGlow * innerGlow * (0.76 + uPulse * 0.72);
         `);
     };
-    material.customProgramCacheKey = () => 'pine-sprig-sss-v2';
+    material.customProgramCacheKey = () => 'pine-sprig-sss-v3';
 
     const mesh = new THREE.InstancedMesh(createSprigGeometry(810 + variant), material, entries.length);
     entries.forEach((entry, index) => {
@@ -674,11 +702,17 @@ export function createChristmasTree(scene, textures) {
       uTime: { value: 0 },
       uPulse: { value: 0 },
       uPixelRatio: { value: 1 },
+      uTint: { value: new THREE.Color(0xffd078) },
+      uTintMix: { value: 0 },
+      uRainbow: { value: 0 },
     },
     vertexShader: `
       attribute vec3 aSeed;
       attribute vec3 aColor;
       uniform float uTime, uPulse, uPixelRatio;
+      uniform vec3 uTint;
+      uniform float uTintMix, uRainbow;
+      vec3 hue2rgb(float h) { return clamp(abs(mod(h * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0); }
       varying vec3 vColor;
       varying float vTwinkle;
       varying float vStarBias;
@@ -689,7 +723,8 @@ export function createChristmasTree(scene, textures) {
         float sparkle = pow(max(0.0, sin(uTime * (0.9 + aSeed.y * 1.4) + aSeed.x * 2.1)), 6.0);
         vTwinkle = tw + sparkle * 0.65 + uPulse * 0.45;
         vStarBias = aSeed.z;
-        vColor = aColor;
+        vColor = mix(aColor, uTint * (0.85 + aSeed.z * 0.3), uTintMix);
+        vColor = mix(vColor, mix(vec3(1.0), hue2rgb(fract(aSeed.x * 0.159 + uTime * 0.05 + position.y * 0.04)), 0.85), uRainbow);
         float baseSize = (5.2 + aSeed.y * 6.4 + sparkle * 6.5) * (1.0 + uPulse * 0.28);
         gl_PointSize = clamp(baseSize * uPixelRatio * (18.0 / max(2.0, -mv.z)), 1.5, 28.0);
       }
@@ -771,6 +806,7 @@ export function createChristmasTree(scene, textures) {
   const treeLights = [];
   [[3.2, 0.8, 16.0], [8.2, 3.8, 13.0]].forEach(([y, angle, intensity]) => {
     const light = new THREE.PointLight(0xffb852, intensity, 16.5, 1.6);
+    light.userData.perf = 'core';
     light.position.set(Math.cos(angle) * 1.15, y, Math.sin(angle) * 1.15);
     tree.add(light);
     treeLights.push({ light, base: intensity, phase: angle });
@@ -1286,6 +1322,58 @@ export function createChristmasTree(scene, textures) {
     shockMat.color.setHex(colors[formationMode] || 0xffd87a);
   }
 
+  const TREE_THEMES = {
+    classic: { label: '经典翡翠', mix: 0, a: 0x2f6b4c, b: 0x2f6b4c, glow: [0.56, 0.30, 0.08], bulb: 0xffba42, tint: 0xffd078, tintMix: 0, rainbow: 0, orn: 0xffffff, core: 0x07291f },
+    ice: { label: '冰晶银霜', mix: 0.92, a: 0x4f7aa6, b: 0xe2f2ff, glow: [0.2, 0.42, 0.75], bulb: 0x9fe0ff, tint: 0xbfeaff, tintMix: 0.92, rainbow: 0, orn: 0xc4dcff, core: 0x16304c },
+    gold: { label: '鎏金华彩', mix: 0.86, a: 0x7a5a1c, b: 0xf6dc92, glow: [0.85, 0.5, 0.12], bulb: 0xffcf6a, tint: 0xffd98a, tintMix: 0.85, rainbow: 0, orn: 0xffe2a0, core: 0x33240a },
+    sakura: { label: '樱粉甜心', mix: 0.9, a: 0xa84a72, b: 0xffd6e6, glow: [0.8, 0.25, 0.45], bulb: 0xff8fbf, tint: 0xffa8cc, tintMix: 0.9, rainbow: 0, orn: 0xffc4dc, core: 0x45182a },
+    aurora: { label: '极光幻彩', mix: 0.9, a: 0x168a78, b: 0x8a5ae0, glow: [0.2, 0.62, 0.62], bulb: 0x9effe8, tint: 0x9effe8, tintMix: 0.5, rainbow: 1, orn: 0xc8fff0, core: 0x08383a },
+  };
+  const coreMat = core.material;
+  const themeState = { mix: 0, a: new THREE.Color(0x2f6b4c), b: new THREE.Color(0x2f6b4c), glow: new THREE.Color(0.56, 0.30, 0.08), bulb: new THREE.Color(0xffba42), tint: new THREE.Color(0xffd078), tintMix: 0, rainbow: 0, orn: new THREE.Color(0xffffff), core: new THREE.Color(0x07291f) };
+  let themeFrom = null;
+  let themeTo = null;
+  let themeT = 1;
+  let themeName = 'classic';
+  function snapshotTheme() {
+    return { mix: themeState.mix, a: themeState.a.clone(), b: themeState.b.clone(), glow: themeState.glow.clone(), bulb: themeState.bulb.clone(), tint: themeState.tint.clone(), tintMix: themeState.tintMix, rainbow: themeState.rainbow, orn: themeState.orn.clone(), core: themeState.core.clone() };
+  }
+  function presetTheme(p) {
+    return { mix: p.mix, a: new THREE.Color(p.a), b: new THREE.Color(p.b), glow: new THREE.Color(...p.glow), bulb: new THREE.Color(p.bulb), tint: new THREE.Color(p.tint), tintMix: p.tintMix, rainbow: p.rainbow, orn: new THREE.Color(p.orn), core: new THREE.Color(p.core) };
+  }
+  function applyThemeState() {
+    themeUniforms.uThemeMix.value = themeState.mix;
+    themeUniforms.uThemeA.value.copy(themeState.a);
+    themeUniforms.uThemeB.value.copy(themeState.b);
+    themeUniforms.uGlow.value.copy(themeState.glow);
+    bulbMaterial.emissive.copy(themeState.bulb);
+    lightGlowMat.uniforms.uTint.value.copy(themeState.tint);
+    lightGlowMat.uniforms.uTintMix.value = themeState.tintMix;
+    lightGlowMat.uniforms.uRainbow.value = themeState.rainbow;
+    glassOrnamentMat.color.copy(themeState.orn);
+    velvetOrnamentMat.color.copy(themeState.orn);
+    coreMat.color.copy(themeState.core);
+  }
+  function setTheme(name) {
+    if (!TREE_THEMES[name]) return;
+    themeName = name;
+    themeFrom = snapshotTheme();
+    themeTo = presetTheme(TREE_THEMES[name]);
+    themeT = 0;
+    shockAge = 0;
+    shockMat.color.setHex(TREE_THEMES[name].bulb);
+  }
+  function updateTheme(dt) {
+    if (themeT >= 1 || !themeTo) return;
+    themeT = Math.min(1, themeT + dt / 1.9);
+    const k = themeT * themeT * (3 - 2 * themeT);
+    themeState.mix = THREE.MathUtils.lerp(themeFrom.mix, themeTo.mix, k);
+    themeState.tintMix = THREE.MathUtils.lerp(themeFrom.tintMix, themeTo.tintMix, k);
+    themeState.rainbow = THREE.MathUtils.lerp(themeFrom.rainbow, themeTo.rainbow, k);
+    for (const key of ['a', 'b', 'glow', 'bulb', 'tint', 'orn', 'core']) themeState[key].lerpColors(themeFrom[key], themeTo[key], k);
+    applyThemeState();
+  }
+
   let hoveredTarget = null;
 
   function reset() {
@@ -1308,6 +1396,19 @@ export function createChristmasTree(scene, textures) {
     });
   }
 
+  // Foliage detail = quality tier × distance LOD. Far away, thousands of needle sprigs are
+  // sub-pixel; thinning them uniformly cuts ~30% of the scene's triangles with no visible change.
+  let qualityDetail = 1;
+  let lodDetail = 1;
+  function applyFoliageDetail() {
+    const detail = clamp(Math.min(qualityDetail, lodDetail), 0.35, 1);
+    sprigMeshes.forEach((mesh) => { mesh.count = Math.max(1, Math.floor(mesh.userData.fullCount * detail)); });
+    snowMeshes.forEach((mesh) => { mesh.count = Math.max(1, Math.floor(mesh.userData.fullCount * detail)); });
+    const bulbDetail = Math.max(0.58, detail);
+    bulbs.count = Math.floor(bulbCount * bulbDetail);
+    glowGeometry.setDrawRange(0, bulbs.count);
+  }
+
   return {
     star,
     gifts,
@@ -1315,14 +1416,25 @@ export function createChristmasTree(scene, textures) {
     reset,
     setFormation,
     getFormation: () => formationMode,
+    setTheme,
+    getTheme: () => themeName,
+    themes: TREE_THEMES,
     setHovered(target) { hoveredTarget = target; },
-    update(time, dt, { scatter = 0, pulse = 0, wind = 0, pixelRatio = 1, motionScale = 1, intro = 1 }) {
+    update(time, dt, { scatter = 0, pulse = 0, wind = 0, pixelRatio = 1, motionScale = 1, intro = 1, cameraDistance = 20 }) {
       const cycle = (time * TAU) / DURATION;
       const motion = Math.max(0.08, motionScale);
       const reveal = clamp(intro * 1.35, 0.001, 1);
+      // Distance LOD: full needles when close (≤18), 85% mid, 70% in the panorama, 58% very far.
+      const targetLod = cameraDistance > 34 ? 0.58 : cameraDistance > 24 ? 0.7 : cameraDistance > 18 ? 0.85 : 1;
+      const nextLod = damp(lodDetail, targetLod, 3.2, dt);
+      if (Math.abs(nextLod - lodDetail) > 0.0015) {
+        lodDetail = nextLod;
+        applyFoliageDetail();
+      }
 
       foliageUniforms.uPulse.value = pulse;
       foliageUniforms.uTime.value = time;
+      updateTheme(dt);
       bulbUniforms.uTime.value = time;
       bulbUniforms.uPulse.value = pulse;
       auraMat.uniforms.uTime.value = time;
@@ -1417,13 +1529,12 @@ export function createChristmasTree(scene, textures) {
     },
     setQuality(tier) {
       const high = tier === 'high';
-      sprigMeshes.forEach((mesh) => { mesh.count = Math.floor(mesh.userData.fullCount * (high ? 1 : 0.62)); });
-      snowMeshes.forEach((mesh) => { mesh.count = Math.floor(mesh.userData.fullCount * (high ? 1 : 0.58)); });
-      bulbs.count = high ? bulbCount : 240;
-      glowGeometry.setDrawRange(0, bulbs.count);
-      lightGlows.visible = high;
+      const medium = tier === 'medium';
+      qualityDetail = high ? 1 : medium ? 0.84 : 0.62;
+      applyFoliageDetail();
+      lightGlows.visible = high || medium;
       icicles.visible = high;
-      auraPoints.visible = high;
+      auraPoints.visible = high || medium;
     },
     grab(index, position) {
       if (floating[index]) {

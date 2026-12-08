@@ -53,6 +53,10 @@ export function classifyHand(hand) {
   if (pinchDistance < 0.48 && middle && ring && pinky) {
     return { gesture: 'ok', confidence: 0.92, pinchDistance, center };
   }
+  // Closed fist wins over pinch: a fist tucks the thumb over the index finger, which used to read as a pinch
+  if (extended === 0 && tipDistance < 1.5 && !thumbExtended) {
+    return { gesture: 'fist', confidence: clamp(0.66 + (1.6 - tipDistance) * 0.5, 0.6, 1), pinchDistance, center, extended };
+  }
   // Pinch: thumb+index together, other fingers not all open
   if (pinchDistance < 0.44 && !(middle && ring && pinky)) {
     return { gesture: 'pinch', confidence: clamp((0.62 - pinchDistance) * 4.2, 0.5, 1), pinchDistance, center };
@@ -63,7 +67,7 @@ export function classifyHand(hand) {
   }
   // Open palm: all 4 fingers extended (forgiving of natural thumb angle)
   if (extended >= 4 && (thumbOut || pinchDistance > 0.62)) {
-    return { gesture: 'open', confidence: clamp(0.62 + (extended - 3) * 0.16 + (pinchDistance - 0.55) * 0.2, 0.55, 1), pinchDistance, center };
+    return { gesture: 'open', confidence: clamp(0.62 + (extended - 3) * 0.16 + (pinchDistance - 0.55) * 0.2, 0.55, 1), pinchDistance, center, extended };
   }
   // Peace / Victory sign -> 3D Photo Wall
   if (index && middle && !ring && !pinky) {
@@ -83,9 +87,9 @@ export function classifyHand(hand) {
   }
   // Closed fist -> Gather Star Tree
   if (extended === 0 && tipDistance < 1.66) {
-    return { gesture: 'fist', confidence: clamp(0.62 + (1.72 - tipDistance) * 0.5, 0.55, 1), pinchDistance, center };
+    return { gesture: 'fist', confidence: clamp(0.62 + (1.72 - tipDistance) * 0.5, 0.55, 1), pinchDistance, center, extended };
   }
-  return { gesture: 'tracking', confidence: 0.5, pinchDistance, center };
+  return { gesture: 'tracking', confidence: 0.5, pinchDistance, center, extended };
 }
 
 function withTimeout(promise, ms, label) {
@@ -103,6 +107,8 @@ export class GestureController {
     this.callbacks = callbacks;
     this.canvas = document.getElementById('hand-canvas');
     this.context = this.canvas.getContext('2d');
+    // 'skeleton' = 隐私优先，只画手部骨骼；'person' = 摄像头画面 + 骨骼叠加
+    this.previewMode = 'skeleton';
     this.video = document.createElement('video');
     this.video.muted = true;
     this.video.playsInline = true;
@@ -124,6 +130,12 @@ export class GestureController {
     this.previousPalm = null;
     this.palmHistory = [];
     this.lastSwipe = -10000;
+    // Easter egg: fist drawn in a circle, then burst open into five fingers
+    this.SPELL_TURNS = 2;
+    this.SPELL_ARM_MS = 4000;
+    this.spellArmedAt = -1e9;
+    this.spellLastCast = -1e9;
+    this.resetSpell();
     this.wind = 0;
     this.openSince = 0;
     this.lastHoldTrigger = -10000;
@@ -307,7 +319,8 @@ export class GestureController {
       const previous = this.stableGesture;
       this.stableGesture = gesture;
       this.lastChange = time;
-      this.callbacks.onGesture(gesture, primary);
+      const spellRelease = gesture === 'open' && time - this.spellArmedAt < this.SPELL_ARM_MS;
+      if (!spellRelease) this.callbacks.onGesture(gesture, primary, previous);
       if (gesture === 'open') this.openSince = time;
       if (gesture === 'pinch' || gesture === 'fist') this.palmHistory = [];
       if (previous === 'pinch' && gesture !== 'pinch') this.callbacks.onPinchEnd();
@@ -367,6 +380,7 @@ export class GestureController {
         this.callbacks.onHold();
       }
     }
+    if (primary) this.trackSpell(primary, gesture, time);
     if (classified.length === 2) {
       const spread = distance(classified[0].center, classified[1].center);
       const spreadVelocity = spread - this.previousSpread;
@@ -390,25 +404,117 @@ export class GestureController {
     }
   }
 
+  // ---- 五行天降 easter egg: ✊ draw TWO circles → 🖐 spread all five fingers ----
+  // Forgiving by design: circles can be small and a bit wobbly, brief mis-reads of the fist are tolerated,
+  // the angle is accumulated incrementally around a slowly-following centre (so it never needs a perfect
+  // loop), and after charging there are 4 s to open the hand.
+  trackSpell(hand, rawGesture, time) {
+    if (time - this.spellLastCast < 8000) return;
+    const armed = time - this.spellArmedAt < this.SPELL_ARM_MS;
+    const closed = rawGesture === 'fist' || ((hand.extended ?? 4) <= 1 && rawGesture !== 'open' && rawGesture !== 'point' && rawGesture !== 'like');
+    const st = this.spell;
+    if (armed) {
+      if (rawGesture === 'open' || (hand.extended ?? 0) >= 4) {
+        this.spellArmedAt = -1e9;
+        this.spellLastCast = time;
+        this.resetSpell();
+        this.callbacks.onSpellCast?.();
+      }
+      return;
+    }
+    if (closed) {
+      const c = hand.center;
+      st.lastClosed = time;
+      if (!st.center) { st.center = { x: c.x, y: c.y }; st.prevAngle = null; }
+      // the centre follows the hand slowly, so it settles in the middle of whatever loop is drawn
+      st.center.x += (c.x - st.center.x) * 0.12;
+      st.center.y += (c.y - st.center.y) * 0.12;
+      const dx = c.x - st.center.x;
+      const dy = c.y - st.center.y;
+      const r = Math.hypot(dx, dy);
+      if (r > 0.012) {
+        const ang = Math.atan2(dy, dx);
+        if (st.prevAngle !== null) {
+          let d = ang - st.prevAngle;
+          if (d > Math.PI) d -= Math.PI * 2;
+          if (d < -Math.PI) d += Math.PI * 2;
+          // count turning in the dominant direction; small back-wobbles only slow it down
+          if (Math.abs(st.sweep) < 0.6 || Math.sign(d) === Math.sign(st.sweep)) st.sweep += d;
+          else st.sweep += d * 0.35;
+        }
+        st.prevAngle = ang;
+      }
+      const progress = clamp(Math.abs(st.sweep) / (Math.PI * 2 * this.SPELL_TURNS), 0, 1);
+      if (progress > 0.06 && Math.abs(progress - st.lastReported) > 0.04) {
+        st.lastReported = progress;
+        this.callbacks.onSpellCharge?.(progress, Math.abs(st.sweep) / (Math.PI * 2));
+      }
+      if (progress >= 1) {
+        this.spellArmedAt = time;
+        this.resetSpell();
+        this.callbacks.onSpellArmed?.();
+      }
+    } else if (st.center && time - st.lastClosed > 650) {
+      this.resetSpell();
+      this.callbacks.onSpellCharge?.(0, 0);
+    }
+  }
+
+  resetSpell() {
+    this.spell = { center: null, prevAngle: null, sweep: 0, lastClosed: 0, lastReported: 0 };
+  }
+
+  setPreviewMode(mode) {
+    this.previewMode = mode === 'person' ? 'person' : 'skeleton';
+  }
+
   draw(hands) {
     const context = this.context;
     const width = this.canvas.width;
     const height = this.canvas.height;
-    const videoWidth = this.video.videoWidth || 640;
-    const videoHeight = this.video.videoHeight || 360;
-    const scale = Math.max(width / videoWidth, height / videoHeight);
-    const drawWidth = videoWidth * scale;
-    const drawHeight = videoHeight * scale;
 
     context.save();
-    context.fillStyle = '#071528';
-    context.fillRect(0, 0, width, height);
-    // Natural mirror preview so left/right hand movement matches screen cursor
-    context.translate(width, 0);
-    context.scale(-1, 1);
-    context.drawImage(this.video, (width - drawWidth) / 2, (height - drawHeight) / 2, drawWidth, drawHeight);
-    context.fillStyle = 'rgba(5, 16, 32, 0.30)';
-    context.fillRect(0, 0, width, height);
+    if (this.previewMode === 'person') {
+      const videoWidth = this.video.videoWidth || 640;
+      const videoHeight = this.video.videoHeight || 360;
+      const scale = Math.max(width / videoWidth, height / videoHeight);
+      const drawWidth = videoWidth * scale;
+      const drawHeight = videoHeight * scale;
+      context.fillStyle = '#071528';
+      context.fillRect(0, 0, width, height);
+      // Natural mirror preview so left/right hand movement matches screen cursor
+      context.translate(width, 0);
+      context.scale(-1, 1);
+      context.drawImage(this.video, (width - drawWidth) / 2, (height - drawHeight) / 2, drawWidth, drawHeight);
+      context.fillStyle = 'rgba(5, 16, 32, 0.30)';
+      context.fillRect(0, 0, width, height);
+    } else {
+      // Privacy-first skeleton preview: no camera pixels, just a deep-ice radar backdrop.
+      const bg = context.createRadialGradient(width * 0.5, height * 0.46, 8, width * 0.5, height * 0.55, Math.max(width, height) * 0.72);
+      bg.addColorStop(0, '#0d2a3d');
+      bg.addColorStop(0.55, '#071a2a');
+      bg.addColorStop(1, '#03080f');
+      context.fillStyle = bg;
+      context.fillRect(0, 0, width, height);
+      context.strokeStyle = 'rgba(126, 210, 235, 0.085)';
+      context.lineWidth = 1;
+      context.beginPath();
+      for (let x = 16; x < width; x += 32) {
+        context.moveTo(x + 0.5, 0);
+        context.lineTo(x + 0.5, height);
+      }
+      for (let y = 16; y < height; y += 32) {
+        context.moveTo(0, y + 0.5);
+        context.lineTo(width, y + 0.5);
+      }
+      context.stroke();
+      context.strokeStyle = 'rgba(140, 230, 247, 0.16)';
+      context.beginPath();
+      context.arc(width * 0.5, height * 0.52, Math.min(width, height) * 0.34, 0, Math.PI * 2);
+      context.stroke();
+      context.translate(width, 0);
+      context.scale(-1, 1);
+    }
 
     if (hands[0]?.[8]) {
       this.tipTrail.push({ x: hands[0][8].x * width, y: hands[0][8].y * height });

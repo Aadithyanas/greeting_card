@@ -9,7 +9,7 @@
   <title>圣诞奇境 — 致你的圣诞来信</title>
   <link rel="stylesheet" href="./src/style.css">
 </head>
-<body class="letter-open" data-mood="aurora">
+<body class="letter-open cinema-mode" data-mood="aurora">
   <div class="fallback-scene" aria-hidden="true">
     <div class="fallback-aurora"></div>
     <div class="fallback-tree"></div>
@@ -35,22 +35,27 @@
 
     <!-- 首屏：高定天鹅绒火漆 · 北极圣诞典藏邀请函 -->
     <section id="letter-overlay" class="letter-overlay" role="dialog" aria-modal="true" aria-labelledby="letter-heading">
+      <canvas id="letter-fx" class="letter-fx" aria-hidden="true"></canvas>
       <div class="letter-ambient-veil" aria-hidden="true"></div>
-      <div class="letter-sparkles" aria-hidden="true">
-        <span>✦</span><span>✧</span><span>·</span><span>✦</span><span>✧</span><span>·</span><span>✧</span><span>✦</span><span>·</span><span>✧</span><span>✦</span><span>·</span>
-      </div>
+      <div class="letter-halo" aria-hidden="true"><i class="halo-rays"></i><i class="halo-glow"></i></div>
       <div id="envelope-sparks" class="envelope-sparks" aria-hidden="true"></div>
+      <header class="letter-intro" aria-hidden="true">
+        <p class="letter-intro-kicker">MERRY CHRISTMAS · FOR MY DEAREST · 2026</p>
+        <p class="letter-intro-title"><span>圣</span><span>诞</span><span>快</span><span>乐</span></p>
+        <div class="letter-intro-rule"><i></i><b>✦ ♥ ✦</b><i></i></div>
+      </header>
       <div class="letter-stage">
-        <div id="letter-envelope" class="letter-envelope" role="button" tabindex="0" aria-label="轻触火漆印，拆开圣诞祝福信">
+        <div id="letter-envelope" class="letter-envelope" role="button" tabindex="0" aria-label="轻触火漆印，拆开写给宝贝的圣诞信">
           <div class="envelope-shadow" aria-hidden="true"></div>
           <div class="envelope-back"></div>
           <div class="envelope-paper-peek">
             <span class="peek-ornament">✦</span>
-            <span>NOËL · ATELIER DU PÔLE NORD · MMXXVI</span>
+            <span>NOËL · POUR MON AMOUR · MMXXVI</span>
             <span class="peek-ornament">✦</span>
           </div>
           <div class="envelope-pocket" aria-hidden="true"></div>
           <div class="envelope-flap">
+            <div class="flap-inner" aria-hidden="true"></div>
             <div class="flap-v-shape"></div>
             <div class="flap-gold-line"></div>
             <div class="envelope-flap-meta">
@@ -64,11 +69,41 @@
             <div class="envelope-corner tr" aria-hidden="true"></div>
             <div class="envelope-corner bl" aria-hidden="true"></div>
             <div class="envelope-corner br" aria-hidden="true"></div>
+            <div class="envelope-stamp-wrap" aria-hidden="true">
+              <div class="envelope-stamp-art">
+                <svg viewBox="0 0 60 72">
+                  <defs>
+                    <linearGradient id="stampSky" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0" stop-color="#0d2a4a"/>
+                      <stop offset="1" stop-color="#1c5a6e"/>
+                    </linearGradient>
+                  </defs>
+                  <rect x="0" y="0" width="60" height="72" fill="url(#stampSky)"/>
+                  <path d="M0 30 C12 18 22 34 32 22 C42 12 50 26 60 18 L60 0 L0 0Z" fill="#5ef0c0" opacity="0.28"/>
+                  <circle cx="46" cy="14" r="5" fill="#fff3d0"/>
+                  <path d="M30 14 L40 32 H35 L44 46 H37 L48 60 H12 L23 46 H16 L25 32 H20Z" fill="#2f8a5a"/>
+                  <rect x="27.5" y="60" width="5" height="6" fill="#6b4226"/>
+                  <path d="M30 9 l1.6 3.4 3.7.4-2.8 2.5.8 3.6-3.3-1.9-3.3 1.9.8-3.6-2.8-2.5 3.7-.4Z" fill="#ffd77e"/>
+                  <circle cx="24" cy="40" r="1.6" fill="#ff5468"/><circle cx="36" cy="50" r="1.6" fill="#ffd77e"/><circle cx="28" cy="54" r="1.6" fill="#7fd8ff"/>
+                  <path d="M0 66 C14 60 24 70 36 64 C46 60 54 66 60 63 V72 H0Z" fill="#eaf4ff"/>
+                  <text x="30" y="70.4" text-anchor="middle" font-size="4.4" fill="#2a3a52" font-family="serif" letter-spacing="0.6">NOËL 2026</text>
+                </svg>
+              </div>
+              <svg class="envelope-cancel" viewBox="0 0 90 46" aria-hidden="true">
+                <circle cx="23" cy="23" r="19" fill="none" stroke="rgba(246,224,180,0.55)" stroke-width="1.2"/>
+                <circle cx="23" cy="23" r="14.5" fill="none" stroke="rgba(246,224,180,0.4)" stroke-width="0.8"/>
+                <text x="23" y="21" text-anchor="middle" font-size="5" fill="rgba(246,224,180,0.7)" font-family="serif">NORTH POLE</text>
+                <text x="23" y="28" text-anchor="middle" font-size="4.4" fill="rgba(246,224,180,0.7)" font-family="serif">25 · XII</text>
+                <path d="M44 12 q8 -5 16 0 t16 0 t14 0 M44 23 q8 -5 16 0 t16 0 t14 0 M44 34 q8 -5 16 0 t16 0 t14 0" fill="none" stroke="rgba(246,224,180,0.45)" stroke-width="1.1"/>
+              </svg>
+            </div>
             <div class="envelope-address">
-              <strong>致 · 今夜屏幕前的你</strong>
-              <span>轻触火漆印 · 拆封冬夜星河来信</span>
+              <strong>致 · 最亲爱的宝贝</strong>
+              <span>轻触火漆印 · 有一封信只写给你</span>
             </div>
           </div>
+          <div class="seal-rings" aria-hidden="true"><i></i><i></i><i></i></div>
+          <div class="seal-halves" aria-hidden="true"><div class="seal-half left"></div><div class="seal-half right"></div></div>
           <div class="wax-seal" aria-hidden="true">
             <svg class="wax-blob" viewBox="0 0 120 120">
               <defs>
@@ -81,8 +116,9 @@
               <path fill="url(#waxGrad)" d="M60 4C73 4 82 11 91 17C101 24 112 34 114 48C116 61 110 73 105 84C99 96 89 109 75 113C62 117 48 113 36 107C23 101 11 91 7 77C3 63 9 49 14 36C19 23 28 11 41 7C47 5 54 4 60 4Z"/>
               <circle cx="60" cy="60" r="42" fill="none" stroke="rgba(246,218,158,0.58)" stroke-width="1.5"/>
               <circle cx="60" cy="60" r="37" fill="none" stroke="rgba(68,8,16,0.55)" stroke-width="1.6"/>
-              <path d="M60 32 L64.5 52.5 L84 60 L64.5 67.5 L60 88 L55.5 67.5 L36 60 L55.5 52.5 Z" fill="#fae2ad"/>
-              <path d="M60 42 L62.5 55 L74 60 L62.5 65 L60 78 L57.5 65 L46 60 L57.5 55 Z" fill="#fff6de" opacity="0.9"/>
+              <path d="M60 88 C38 73 30 62 30 49 C30 39.5 37.5 33 46 33 C52.5 33 57 36.5 60 42 C63 36.5 67.5 33 74 33 C82.5 33 90 39.5 90 49 C90 62 82 73 60 88Z" fill="#fae2ad"/>
+              <path d="M60 88 C38 73 30 62 30 49 C30 39.5 37.5 33 46 33 C52.5 33 57 36.5 60 42 C63 36.5 67.5 33 74 33 C82.5 33 90 39.5 90 49 C90 62 82 73 60 88Z" fill="#fff6de" opacity="0.9" transform="translate(60 60) scale(0.6) translate(-60 -58)"/>
+              <path d="M44 46 C46 41 50 39 54 40" fill="none" stroke="#fffaf0" stroke-width="2.2" stroke-linecap="round" opacity="0.85"/>
             </svg>
           </div>
         </div>
@@ -94,37 +130,41 @@
             <svg class="letter-corner-svg bl" viewBox="0 0 36 36" aria-hidden="true"><path d="M2 34V6a4 4 0 0 1 4-4h28M2 14h10V2M12 12l7 7"/></svg>
             <svg class="letter-corner-svg br" viewBox="0 0 36 36" aria-hidden="true"><path d="M2 34V6a4 4 0 0 1 4-4h28M2 14h10V2M12 12l7 7"/></svg>
             <div class="letter-crest" aria-hidden="true"><i></i><span>✦</span><i></i></div>
-            <p class="letter-kicker">NORTH POLE EDITION · MMXXVI</p>
+            <p class="letter-kicker">FOR MY DEAREST · CHRISTMAS 2026</p>
             <h2 id="letter-heading">圣诞快乐</h2>
-            <p class="letter-salutation">亲爱的你：</p>
+            <svg class="letter-flourish" viewBox="0 0 240 18" aria-hidden="true"><path d="M6 11 C46 2 78 16 120 9 S196 2 234 10"/><path d="M112 9 l8 -6 l8 6 l-8 6 Z"/></svg>
+            <p class="letter-salutation">亲爱的宝贝：</p>
             <div class="letter-body">
-              <p>愿这个冬夜的每一片落雪，都替你接住这一年的奔波与疲惫。</p>
-              <p>愿炉火常暖，星光满怀，所有安静许下的心愿，终会在不经意间发光。</p>
-              <p>此刻，极光幕帘已在镜面冰湖上空流转，水晶城堡、极地列车与悬浮画廊皆已点亮——留下一句今夜心愿，或直接推开夜色，步入这场为你准备的冬日电影吧。</p>
+              <p>又到圣诞节啦。今年我想认认真真地，给你写一封信。</p>
+              <p>谢谢你一直在我身边。你笑起来真的特别好看，认真做事的样子很迷人，偶尔犯迷糊的时候，也可爱得让我没办法。</p>
+              <p>你总是把温柔分给身边的每一个人，所以这一次换我来——把这个冬天的雪、星星和烟火，都悄悄攒起来，送给你。</p>
+              <p>这一年不管有多忙、多累，只要想到你，我就觉得一切都很值得。以后的每一个冬天，我都想和你一起过。</p>
+              <p class="letter-love-line">圣诞快乐，我最喜欢的你。</p>
             </div>
             <div class="letter-wish-box">
-              <label for="letter-wish-input">✦ 留下一句今夜心愿（步入时化作天灯升空）</label>
-              <input id="letter-wish-input" type="text" maxlength="36" placeholder="写下你的圣诞心愿，或轻点下方灵感…" autocomplete="off">
+              <label for="letter-wish-input">✦ 许一个圣诞心愿吧（进入时会变成天灯飞上夜空）</label>
+              <input id="letter-wish-input" type="text" maxlength="36" placeholder="写下你的心愿，或点一下下面的灵感…" autocomplete="off">
               <div class="wish-chips" data-target="letter-wish-input" aria-label="快捷心愿灵感">
-                <button type="button" data-wish="愿新的一年平安顺遂，所爱皆在身边">平安顺遂</button>
-                <button type="button" data-wish="愿万事胜意，星河长明">星河长明</button>
-                <button type="button" data-wish="愿岁岁常欢愉，冬夜总有暖光">岁岁欢愉</button>
-                <button type="button" data-wish="愿所有奔赴，终有温柔回响">温柔回响</button>
+                <button type="button" data-wish="愿我们一直一直在一起">一直在一起</button>
+                <button type="button" data-wish="愿你每天都开开心心">天天开心</button>
+                <button type="button" data-wish="明年冬天，一起去看真正的大雪">一起看雪</button>
+                <button type="button" data-wish="愿你被这个世界温柔以待">温柔以待</button>
               </div>
             </div>
             <div class="letter-sign">
-              <span>北极守信人 · 敬上</span>
-              <small>冬夜星河 · 平安喜乐</small>
+              <span>永远爱你的我</span>
+              <small>2026 · 圣诞夜</small>
             </div>
             <div class="letter-actions">
               <button id="letter-enter" class="letter-enter" type="button">
-                <span>启幕冬夜奇境</span>
+                <span>牵着我，走进奇境</span>
                 <b aria-hidden="true">✦</b>
               </button>
             </div>
           </div>
         </article>
       </div>
+      <p class="letter-hint" aria-hidden="true"><i></i>轻触火漆印 · 拆开给你的圣诞信<i></i></p>
     </section>
 
     <!-- 写下专属圣诞心愿弹窗 -->
@@ -173,10 +213,6 @@
           <span class="scene-state-row">
             <i class="state-pulse" aria-hidden="true"></i>
             <span id="scene-state">极光深冬 · 实时渲染</span>
-            <button id="quality-pill" class="quality-pill" type="button" aria-label="切换画面品质">
-              <em id="quality-pill-tier">电影超清</em>
-              <b id="quality-pill-fps">60 FPS</b>
-            </button>
           </span>
         </div>
         <div class="mood-bar glass" role="group" aria-label="一键切换光影氛围">
@@ -203,25 +239,12 @@
           <button id="cinema-toggle" class="icon-button tooltip-end" type="button" aria-label="沉浸观影模式" aria-pressed="false" data-tooltip="沉浸观影 · H">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-6.2 10-6.2S22 12 22 12s-3.5 6.2-10 6.2S2 12 2 12Z"/><circle cx="12" cy="12" r="2.6"/></svg>
           </button>
-          <button id="settings-toggle" class="icon-button tooltip-end" type="button" aria-label="更多工具与场景设置" aria-expanded="false" aria-controls="settings-panel" data-tooltip="工具与设置">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h3M11 17h9M14 4.5v5M7 14.5v5"/></svg>
+          <button id="settings-toggle" class="hub-toggle tooltip-end" type="button" aria-label="打开奇境中枢：工具、寻礼、帧率与雪橇" aria-expanded="false" aria-controls="settings-panel" data-tooltip="奇境中枢 · Tab">
+            <span class="hub-chip hub-chip-gift" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="9" width="17" height="11.5" rx="2"/><path d="M2.5 9h19v3h-19zM12 9v11.5M12 9c-1.8 0-4.2-1-4.2-2.7 0-1.3 1.1-2.3 2.4-2.3 1.4 0 1.8 1.5 1.8 5zm0 0c1.8 0 4.2-1 4.2-2.7 0-1.3-1.1-2.3-2.4-2.3-1.4 0-1.8 1.5-1.8 5z"/></svg><b id="hub-gift-count">0/5</b></span>
+            <svg class="hub-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h3M11 17h9M14 4.5v5M7 14.5v5"/></svg>
+            <kbd class="hub-kbd">Tab</kbd>
           </button>
         </nav>
-
-        <!-- 鎏金礼盒进度胶囊 -->
-        <section class="gift-quest glass" aria-label="五份心愿礼物任务">
-          <div class="quest-info">
-            <span class="quest-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><rect x="3.5" y="9" width="17" height="11.5" rx="2"/><path d="M2.5 9h19v3h-19zM12 9v11.5M12 9c-1.8 0-4.2-1-4.2-2.7 0-1.3 1.1-2.3 2.4-2.3 1.4 0 1.8 1.5 1.8 5zm0 0c1.8 0 4.2-1 4.2-2.7 0-1.3-1.1-2.3-2.4-2.3-1.4 0-1.8 1.5-1.8 5z"/></svg>
-            </span>
-            <strong id="gift-count">0 / 5</strong>
-            <div class="quest-pips" id="gift-pips" aria-hidden="true">
-              <i></i><i></i><i></i><i></i><i></i>
-            </div>
-            <div class="quest-progress" aria-hidden="true" hidden><span id="gift-progress"></span></div>
-          </div>
-          <button id="gift-locate" type="button"><span>寻礼</span></button>
-        </section>
 
         <!-- GTA 开放世界行动状态条（仅在开放探索模式显示，零重叠） -->
         <section id="gta-action-hud" class="gta-action-hud glass" aria-label="开放世界行动状态" hidden>
@@ -247,7 +270,47 @@
 
     <!-- 右侧工具与场景设置浮窗 -->
     <section id="settings-panel" class="settings-panel glass" aria-label="场景设置" hidden>
-      <div class="panel-heading"><div><p>ATELIER CONTROLS</p><h2>奇境工具与设置</h2></div><button id="settings-close" class="close-button" type="button" aria-label="关闭设置">×</button></div>
+      <div class="panel-heading"><div><p>WONDERLAND HUB · <kbd>Tab</kbd></p><h2>奇境中枢</h2></div><button id="settings-close" class="close-button" type="button" aria-label="关闭中枢">×</button></div>
+      <div class="hub-status">
+        <div class="hub-card hub-perf" aria-label="实时帧率">
+          <div class="hub-card-top"><span class="hub-card-label">实时帧率</span><em id="quality-pill-tier" class="hub-tier">电影超清</em></div>
+          <div class="hub-fps-row"><strong id="quality-pill-fps">60</strong><small>FPS</small><canvas id="fps-spark" width="300" height="68" aria-hidden="true"></canvas></div>
+          <div class="hub-perf-meta"><span id="perf-res">— × —</span><span id="perf-calls">— 次绘制</span><button id="quality-pill" type="button" class="hub-mini-btn" aria-label="切换画面品质">换档</button></div>
+        </div>
+        <div class="hub-card gift-quest" aria-label="五份心愿礼物任务">
+          <div class="hub-card-top"><span class="hub-card-label">心愿寻礼</span><strong id="gift-count">0 / 5</strong></div>
+          <div class="quest-pips" id="gift-pips" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="quest-progress" aria-hidden="true" hidden><span id="gift-progress"></span></div>
+          <button id="gift-locate" type="button"><span>寻礼</span></button>
+        </div>
+      </div>
+      <button id="sleigh-toggle" class="sleigh-launch" type="button" aria-pressed="false">
+        <span class="sleigh-launch-art" aria-hidden="true"><svg viewBox="0 0 64 32"><path d="M6 22h34c6 0 9-4 10-9M10 22c-3 0-5 2-5 4s2 3 5 3h30"/><path d="M14 22v-8h20l4 8"/><path d="M50 13l6-4M52 16l7-2"/><circle cx="58" cy="8" r="1.6"/></svg></span>
+        <span class="sleigh-launch-text"><strong>圣诞雪橇 · 环游夜空</strong><small>绕树看它变身、穿过照片爱心墙，再盘旋飞向礼花夜空 · 按 R</small></span>
+        <span class="sleigh-launch-go" aria-hidden="true">起飞</span>
+      </button>
+      <div class="sleigh-routes" aria-label="雪橇航线">
+        <button type="button" data-sleigh-route="orbit" class="active"><b>1</b>星树之旅</button>
+        <button type="button" data-sleigh-route="grand"><b>2</b>环游全景</button>
+        <button type="button" data-sleigh-route="fair"><b>3</b>游乐园</button>
+        <button type="button" data-sleigh-route="album"><b>4</b>星空相册</button>
+      </div>
+      <div class="spell-mode-box" aria-label="秘术卷轴：选择终极技能">
+        <div class="spell-mode-head"><span class="setting-label">秘术卷轴 · 终极技能</span><button id="spell-cast-btn" class="spell-cast-btn" type="button">施放 <kbd>X</kbd></button></div>
+        <div class="spell-mode-chips" id="spell-mode-chips"></div>
+        <p class="spell-mode-desc" id="spell-mode-desc"></p>
+        <small class="spell-mode-tip">握拳画 2 圈 → 张开五指，施放当前选中的秘术</small>
+      </div>
+      <div class="tree-theme-box" aria-label="圣诞树换装">
+        <div class="tree-theme-head"><span class="setting-label">圣诞树换装</span><label class="tree-theme-auto"><input id="tree-theme-auto" type="checkbox" checked><span>自动轮换</span></label></div>
+        <div class="tree-theme-chips" id="tree-theme-chips">
+          <button type="button" data-tree-theme="classic" class="active"><i style="--c1:#2f6b4c;--c2:#ffba42"></i>经典翡翠</button>
+          <button type="button" data-tree-theme="ice"><i style="--c1:#4f7aa6;--c2:#e2f2ff"></i>冰晶银霜</button>
+          <button type="button" data-tree-theme="gold"><i style="--c1:#7a5a1c;--c2:#f6dc92"></i>鎏金华彩</button>
+          <button type="button" data-tree-theme="sakura"><i style="--c1:#a84a72;--c2:#ffd6e6"></i>樱粉甜心</button>
+          <button type="button" data-tree-theme="aurora"><i style="--c1:#168a78;--c2:#8a5ae0"></i>极光幻彩</button>
+        </div>
+      </div>
       <div class="toolbox-grid" aria-label="快捷工具">
         <button id="letter-toggle" class="tool-tile" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/></svg><span>圣诞来信</span></button>
         <button id="sound-toggle" class="tool-tile" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9v6h4l5 4V5L9 9H5Z"/><path class="sound-waves" d="M17 9c1.4 1.6 1.4 4.4 0 6"/></svg><span>场景音效</span></button>
@@ -260,7 +323,7 @@
         <div class="settings-field">
           <label class="setting-label" for="quality-select">画面品质</label>
           <select id="quality-select">
-            <option value="auto">智能自适应</option>
+            <option value="auto">电影超清 · 智能自适应（默认）</option>
             <option value="ultra">电影超清 (Ultra)</option>
             <option value="high">高画质 (High)</option>
             <option value="medium">均衡流畅 (Medium)</option>
@@ -310,7 +373,7 @@
           </button>
           <button type="button" data-magic="gather">
             <span class="gesture-glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 6.5 11.5h3.2L5.5 18h13l-4.2-6.5h3.2L12 3Z"/><path d="M12 18v3"/></svg></span>
-            <span class="gesture-copy"><strong>万星归树 · 握拳</strong><small>星辰回漩重塑圣诞树</small></span>
+            <span class="gesture-copy"><strong>万星归树 · 按键 2</strong><small>星辰回漩重塑圣诞树（✊ 专属五行天降）</small></span>
             <span class="gesture-key">2</span>
           </button>
           <button type="button" data-magic="pinch">
@@ -465,18 +528,22 @@
             </div>
             <div id="gesture-badge" class="gesture-badge" hidden><span></span><strong>张开手掌</strong></div>
           </div>
+          <div class="camera-preview-switch" role="group" aria-label="摄像头预览方式">
+            <button type="button" data-preview="skeleton" class="active" aria-pressed="true">仅骨骼</button>
+            <button type="button" data-preview="person" aria-pressed="false">人物 + 骨骼</button>
+          </div>
           <button id="camera-enable" class="camera-enable" type="button">
             <svg class="btn-glyph" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6.5" width="13.5" height="11" rx="2"/><path d="m16.5 10.5 4.5-2.5v8l-4.5-2.5"/></svg>
             <span>手势摄像头</span>
           </button>
-          <p id="camera-message" class="camera-message" role="status">12 种单/双手手势 · 纯本地运行</p>
+          <p id="camera-message" class="camera-message" role="status">纯本地识别 · 默认仅显示手部骨骼</p>
         </section>
       </div>
     </div>
 
     <div id="hand-cursor" class="hand-cursor" aria-hidden="true" hidden><span></span><strong>识别到手部</strong></div>
     <div id="photo-gesture-guide" class="photo-gesture-guide" role="status" hidden>
-      <span>3D 悬浮画廊手势</span><strong>左右挥手切换 · 滚轮翻页 · 移动手掌选定</strong><small>点击或捏合放大 · 握拳返回 · 单指环绕</small>
+      <span>3D 悬浮画廊手势</span><strong>左右挥手切换 · 滚轮翻页 · 移动手掌选定</strong><small>点击或👌OK松开放大 · 张掌返回 · 单指环绕</small>
     </div>
     <nav id="photo-browse-controls" class="photo-browse-controls glass" aria-label="3D 悬浮画廊浏览控制" hidden>
       <div class="photo-wall-meta">
@@ -588,6 +655,19 @@
 
     <div id="toast" class="toast glass" role="status" aria-live="polite"><span class="toast-star">✦</span><div><strong></strong><p></p></div></div>
     <div id="loading" class="loading-screen"><div class="loading-sigil">✦</div><p>正在点亮北极圣诞奇境</p><div class="loading-line"><span></span></div></div>
+    <!-- 圣诞雪橇 · 环游夜空 -->
+    <div id="sleigh-vignette" class="sleigh-vignette" aria-hidden="true"></div>
+    <section id="sleigh-hud" class="sleigh-hud" aria-label="圣诞雪橇飞行状态" hidden>
+      <div class="sleigh-hud-title"><i></i><span>圣诞雪橇 · <em id="sleigh-route">星树之旅</em></span><i></i></div>
+      <div class="sleigh-hud-stats">
+        <div><b id="sleigh-speed">0</b><small>KM/H</small></div>
+        <div><b id="sleigh-alt">0</b><small>高度 · 米</small></div>
+        <div class="sleigh-rings"><b id="sleigh-rings">0/7</b><small>星环</small></div>
+        <div><b id="sleigh-gifts">0</b><small>投递礼物</small></div>
+      </div>
+      <div class="sleigh-hud-keys"><span><kbd>鼠标</kbd>环顾</span><span><kbd>Shift</kbd>加速</span><span><kbd>空格</kbd>投下礼物</span><span><kbd>1-4</kbd>换航线</span><span><kbd>G</kbd>相册</span><span><kbd>V</kbd><em id="sleigh-view">座位视角</em></span><span><kbd>Esc</kbd>降落</span></div>
+    </section>
+    <div id="sleigh-banner" class="sleigh-banner" aria-live="polite"></div>
     <div id="hud" aria-hidden="true"></div>
   </main>
   <script type="module" src="./src/scene.js"></script>

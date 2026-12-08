@@ -220,6 +220,18 @@ export class AudioEngine {
       this.tone(1040, now + 0.05, 0.11, 0.03, 'sine', this.effects, 1320, pan);
     } else if (kind === 'jump') {
       this.tone(240, now, 0.18, 0.048, 'sine', this.effects, 520, pan);
+    } else if (kind === 'bells') {
+      // sleigh bells: bright jingling clusters
+      for (let k = 0; k < 9; k += 1) {
+        const t0 = now + k * 0.085 + Math.random() * 0.03;
+        const f = [2637, 3136, 2794, 3520][k % 4] * (0.98 + Math.random() * 0.04);
+        this.tone(f, t0, 0.32, 0.018, 'sine', this.effects, f * 0.995, pan + (Math.random() - 0.5) * 0.4);
+        this.tone(f * 1.5, t0 + 0.005, 0.2, 0.008, 'triangle', this.effects, null, pan);
+      }
+      this.noise(now, 0.7, 0.03, 7000);
+    } else if (kind === 'whoosh') {
+      this.noise(now, 1.4, 0.16, 1600);
+      this.tone(220, now, 1.0, 0.05, 'sine', this.effects, 90, pan);
     } else if (kind === 'step') {
       this.noise(now, 0.065, 0.045, 720);
     }

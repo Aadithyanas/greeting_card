@@ -338,43 +338,119 @@ export function createWorldExpansion(scene, textures) {
   const coalMat = new THREE.MeshStandardMaterial({ color: 0x181c22, roughness: 0.85 });
   const carrotMat = new THREE.MeshStandardMaterial({ color: 0xeb6c24, roughness: 0.6 });
 
+  const cheekMat = new THREE.MeshStandardMaterial({ color: 0xff8f9c, roughness: 0.7, transparent: true, opacity: 0.75 });
+  const twigMat = new THREE.MeshStandardMaterial({ color: 0x4a3222, roughness: 0.9 });
+  const mittenMat = new THREE.MeshStandardMaterial({ color: 0x2f7a5c, roughness: 0.85 });
+  const snowGeoHi = new THREE.SphereGeometry(1, 40, 28);
+  const snowmanMat = new THREE.MeshPhysicalMaterial({
+    color: 0xe4eefa,
+    normalMap: textures.snowNormal,
+    normalScale: new THREE.Vector2(0.55, 0.55),
+    roughness: 0.74,
+    sheen: 0.7,
+    sheenRoughness: 0.5,
+    sheenColor: new THREE.Color(0xbfdcff),
+  });
+  const coalGeo = new THREE.SphereGeometry(1, 12, 10);
   function makeSnowman(x, z, scale, hasTopHat) {
     const sm = new THREE.Group();
     sm.position.set(x, 0, z);
     sm.scale.setScalar(scale);
-    const b1 = new THREE.Mesh(new THREE.SphereGeometry(0.62, 16, 12), snowMat);
-    b1.position.y = 0.52;
-    const b2 = new THREE.Mesh(new THREE.SphereGeometry(0.46, 16, 12), snowMat);
-    b2.position.y = 1.32;
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.34, 16, 12), snowMat);
-    head.position.y = 1.98;
-    const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.085, 8, 20), crimsonMat);
+    const ball = (r, y, sy = 1) => {
+      const m = new THREE.Mesh(snowGeoHi, snowmanMat);
+      m.scale.set(r, r * sy, r);
+      m.position.y = y;
+      m.castShadow = true;
+      return m;
+    };
+    const b1 = ball(0.62, 0.5, 0.92);
+    const b2 = ball(0.46, 1.3, 0.95);
+    const headPivot = new THREE.Group();
+    headPivot.position.y = 1.98;
+    const head = ball(0.34, 0, 1);
+    headPivot.add(head);
+    const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.085, 12, 32), crimsonMat);
     scarf.rotation.x = Math.PI / 2;
-    scarf.position.y = 1.66;
-    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.28, 8), carrotMat);
+    scarf.position.y = 1.68;
+    const scarfTail = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.48, 0.05), crimsonMat);
+    scarfTail.position.set(0.18, 1.46, 0.36);
+    scarfTail.rotation.set(0.25, 0, 0.18);
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.3, 14), carrotMat);
     nose.rotation.x = Math.PI / 2;
-    nose.position.set(0, 1.96, 0.42);
-    for (const ex of [-0.11, 0.11]) {
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 6), coalMat);
-      eye.position.set(ex, 2.06, 0.30);
-      sm.add(eye);
+    nose.position.set(0, -0.02, 0.46);
+    headPivot.add(nose);
+    for (const ex of [-0.12, 0.12]) {
+      const eye = new THREE.Mesh(coalGeo, coalMat);
+      eye.scale.setScalar(0.042);
+      eye.position.set(ex, 0.09, 0.3);
+      const shine = new THREE.Mesh(coalGeo, new THREE.MeshBasicMaterial({ color: 0xffffff }));
+      shine.scale.setScalar(0.012);
+      shine.position.set(ex + 0.012, 0.105, 0.34);
+      const cheek = new THREE.Mesh(coalGeo, cheekMat);
+      cheek.scale.set(0.06, 0.035, 0.02);
+      cheek.position.set(ex * 1.55, -0.05, 0.29);
+      cheek.lookAt(ex * 4, -0.15, 1.2);
+      headPivot.add(eye, shine, cheek);
+    }
+    // Coal smile
+    for (let i = 0; i < 5; i += 1) {
+      const a = -0.55 + (i / 4) * 1.1;
+      const c = new THREE.Mesh(coalGeo, coalMat);
+      c.scale.setScalar(0.022);
+      c.position.set(Math.sin(a) * 0.15, -0.12 - Math.cos(a) * 0.05 + 0.05, 0.31 - Math.abs(a) * 0.03);
+      headPivot.add(c);
+    }
+    // Coal buttons
+    for (let i = 0; i < 3; i += 1) {
+      const c = new THREE.Mesh(coalGeo, coalMat);
+      c.scale.setScalar(0.045);
+      const yy = 1.12 + i * 0.17;
+      c.position.set(0, yy, Math.sqrt(Math.max(0, 0.46 * 0.46 - (yy - 1.3) ** 2)) * 0.98);
+      sm.add(c);
+    }
+    // Twig arms with mittens (animated wave)
+    const arms = [];
+    for (const side of [-1, 1]) {
+      const arm = new THREE.Group();
+      arm.position.set(side * 0.38, 1.38, 0);
+      arm.rotation.z = side * -1.0;
+      const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.026, 0.62, 6), twigMat);
+      stick.position.y = 0.31;
+      const twig = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.016, 0.2, 5), twigMat);
+      twig.position.set(side * 0.05, 0.42, 0);
+      twig.rotation.z = side * -0.7;
+      const mitten = new THREE.Mesh(coalGeo, mittenMat);
+      mitten.scale.set(0.065, 0.08, 0.05);
+      mitten.position.y = 0.64;
+      arm.add(stick, twig, mitten);
+      sm.add(arm);
+      arms.push({ arm, side, base: side * -1.0 });
     }
     if (hasTopHat) {
-      const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.05, 16), coalMat);
-      brim.position.y = 2.28;
-      const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.26, 0.44, 16), coalMat);
-      crown.position.y = 2.52;
-      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.265, 0.265, 0.09, 16), crimsonMat);
-      band.position.y = 2.35;
-      sm.add(brim, crown, band);
+      const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.04, 32), coalMat);
+      brim.position.y = 0.3;
+      const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.26, 0.44, 32), coalMat);
+      crown.position.y = 0.54;
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.265, 0.265, 0.09, 32), crimsonMat);
+      band.position.y = 0.37;
+      const holly = new THREE.Mesh(coalGeo, new THREE.MeshStandardMaterial({ color: 0xd8203a, roughness: 0.35 }));
+      holly.scale.setScalar(0.04);
+      holly.position.set(0.18, 0.4, 0.18);
+      headPivot.add(brim, crown, band, holly);
+      headPivot.rotation.z = -0.08;
     } else {
-      const beanie = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.45, 14), crimsonMat);
-      beanie.position.y = 2.44;
-      const pom = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 8), creamMat);
-      pom.position.y = 2.68;
-      sm.add(beanie, pom);
+      const beanie = new THREE.Mesh(new THREE.SphereGeometry(0.33, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.55), crimsonMat);
+      beanie.position.y = 0.1;
+      const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.055, 10, 28), creamMat);
+      cuff.rotation.x = Math.PI / 2;
+      cuff.position.y = 0.16;
+      const pom = new THREE.Mesh(new THREE.SphereGeometry(0.1, 16, 12), creamMat);
+      pom.position.y = 0.44;
+      headPivot.add(beanie, cuff, pom);
     }
-    sm.add(b1, b2, head, scarf, nose);
+    sm.add(b1, b2, headPivot, scarf, scarfTail);
+    sm.userData.arms = arms;
+    sm.userData.headPivot = headPivot;
     return sm;
   }
 
@@ -796,6 +872,17 @@ export function createWorldExpansion(scene, textures) {
       smMom.position.y = bounceY * 0.85;
       smKid.position.y = bounceY * 1.15;
       smDad.rotation.z = Math.sin(time * 1.6) * 0.03 + Math.sin(time * 10) * snowmanBounce * 0.12;
+      [smDad, smMom, smKid].forEach((sm, si) => {
+        const { arms, headPivot } = sm.userData;
+        const wave = Math.sin(time * (2.2 + si * 0.4) + si * 1.7);
+        headPivot.rotation.y = Math.sin(time * 0.7 + si * 2.1) * 0.22 * m;
+        headPivot.rotation.x = Math.sin(time * 1.3 + si) * 0.04 * m;
+        arms.forEach(({ arm, side, base }) => {
+          // The right arm of each snowman gives a slow friendly wave; everyone waves wildly on click.
+          const waving = side === 1 && si !== 1 ? 0.35 * Math.max(0, wave) : 0.06 * wave;
+          arm.rotation.z = base + side * (waving * m + snowmanBounce * (0.9 + Math.sin(time * 14 + si) * 0.5));
+        });
+      });
 
       // Crackling campfire flames & rising embers
       campfireBoost = Math.max(0, campfireBoost - dt * 0.35);

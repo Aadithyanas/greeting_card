@@ -695,6 +695,7 @@ function createGroundAndSanctuary(scene, textures) {
 
   // Subtle practical warm bridge pool (never washes out snow!)
   const bridgeLight = new THREE.PointLight(0xffb856, 5.5, 13, 1.9);
+  bridgeLight.userData.perf = 'optional';
   bridgeLight.position.set(Math.cos(bridgeAngle) * 11.2, 2.6, Math.sin(bridgeAngle) * 11.2);
   scene.add(bridgeLight);
 
@@ -1449,10 +1450,11 @@ function createSnow(scene, camera) {
     },
     setQuality(tier) {
       const high = tier === 'high';
-      geometry.setDrawRange(0, high ? farCount : Math.floor(farCount * 0.5));
-      nearGeometry.setDrawRange(0, high ? nearCount : 72);
-      driftGeometry.setDrawRange(0, high ? driftCount : Math.floor(driftCount * 0.46));
-      mist.forEach(({ sprite }, index) => { sprite.visible = high || index % 2 === 0; });
+      const medium = tier === 'medium';
+      geometry.setDrawRange(0, high ? farCount : Math.floor(farCount * (medium ? 0.74 : 0.5)));
+      nearGeometry.setDrawRange(0, high ? nearCount : medium ? Math.floor(nearCount * 0.55) : 72);
+      driftGeometry.setDrawRange(0, high ? driftCount : Math.floor(driftCount * (medium ? 0.7 : 0.46)));
+      mist.forEach(({ sprite }, index) => { sprite.visible = high || (medium ? index % 3 !== 0 : index % 2 === 0); });
     },
   };
 }
@@ -1554,6 +1556,9 @@ export function createEnvironment(scene, camera, textures, { onEnvTexture } = {}
   let finaleStart = -100;
   let rippleStart = -100;
   let auroraBoost = MOOD_PRESETS.aurora.auroraBoost;
+  // spell / event sky override: k blends the whole sky toward these colours, boost adds aurora, finale lights it up
+  const skyOverride = { k: 0, top: new THREE.Color(), horizon: new THREE.Color(), low: new THREE.Color(), mid: new THREE.Color(), high: new THREE.Color(), boost: 0, finale: 0 };
+  const _ovA = new THREE.Color();
   const targetSkyTop = new THREE.Color(MOOD_PRESETS.aurora.skyTop);
   const targetSkyHorizon = new THREE.Color(MOOD_PRESETS.aurora.skyHorizon);
   const targetAuroraLow = new THREE.Color(MOOD_PRESETS.aurora.auroraLow);
@@ -1575,6 +1580,16 @@ export function createEnvironment(scene, camera, textures, { onEnvTexture } = {}
       sanctuary.iceUniforms.uRippleCenter.value.set(x, z);
       rippleStart = time;
     },
+    /** blend the sky toward a spell palette (k 0..1); call every frame while it should hold */
+    setSkyOverride(o) {
+      if (!o) { skyOverride.k = 0; skyOverride.boost = 0; skyOverride.finale = 0; return; }
+      skyOverride.k = o.k; skyOverride.boost = o.boost || 0; skyOverride.finale = o.finale || 0;
+      if (o.top) skyOverride.top.set(o.top);
+      if (o.horizon) skyOverride.horizon.set(o.horizon);
+      if (o.low) skyOverride.low.set(o.low);
+      if (o.mid) skyOverride.mid.set(o.mid);
+      if (o.high) skyOverride.high.set(o.high);
+    },
     trigger(name, t) {
       if (name === 'snow') snowStart = t;
       if (name === 'finale') finaleStart = t;
@@ -1593,15 +1608,17 @@ export function createEnvironment(scene, camera, textures, { onEnvTexture } = {}
       const snowDance = snowAge >= 0 && snowAge < 6 ? Math.sin((Math.PI * snowAge) / 6) : 0;
       const finale = finaleAge >= 0 && finaleAge < 5.4 ? Math.sin((Math.PI * finaleAge) / 5.4) : 0;
 
-      const skyLerp = snap ? 1 : 0.04;
-      skyDome.skyMaterial.uniforms.uTop.value.lerp(targetSkyTop, skyLerp);
-      skyDome.skyMaterial.uniforms.uHorizon.value.lerp(targetSkyHorizon, skyLerp);
-      skyDome.skyMaterial.uniforms.uAuroraLow.value.lerp(targetAuroraLow, skyLerp);
-      skyDome.skyMaterial.uniforms.uAuroraMid.value.lerp(targetAuroraMid, skyLerp);
-      skyDome.skyMaterial.uniforms.uAuroraHigh.value.lerp(targetAuroraHigh, skyLerp);
+      const ov = skyOverride;
+      const skyLerp = snap ? 1 : ov.k > 0.001 ? 0.12 : 0.04;
+      const tgt = (base, o) => (ov.k > 0.001 ? _ovA.copy(base).lerp(o, ov.k) : base);
+      skyDome.skyMaterial.uniforms.uTop.value.lerp(tgt(targetSkyTop, ov.top), skyLerp);
+      skyDome.skyMaterial.uniforms.uHorizon.value.lerp(tgt(targetSkyHorizon, ov.horizon), skyLerp);
+      skyDome.skyMaterial.uniforms.uAuroraLow.value.lerp(tgt(targetAuroraLow, ov.low), skyLerp);
+      skyDome.skyMaterial.uniforms.uAuroraMid.value.lerp(tgt(targetAuroraMid, ov.mid), skyLerp);
+      skyDome.skyMaterial.uniforms.uAuroraHigh.value.lerp(tgt(targetAuroraHigh, ov.high), skyLerp);
       sanctuary.iceUniforms.uAuroraLow.value.copy(skyDome.skyMaterial.uniforms.uAuroraLow.value);
       sanctuary.iceUniforms.uAuroraMid.value.copy(skyDome.skyMaterial.uniforms.uAuroraMid.value);
-      skyDome.update(time, eventTime, wind, pixelRatio, auroraBoost, finale + snowDance * 0.45);
+      skyDome.update(time, eventTime, wind, pixelRatio, auroraBoost + ov.boost, Math.max(finale + snowDance * 0.45, ov.finale));
 
       sanctuary.snowUniforms.uTime.value = time;
       sanctuary.snowUniforms.uPulse.value = pulse;
@@ -1654,13 +1671,14 @@ export function createEnvironment(scene, camera, textures, { onEnvTexture } = {}
     },
     setQuality(tier) {
       const high = tier === 'high';
+      const medium = tier === 'medium';
       snow.setQuality(tier);
       shafts.group.visible = high;
       sanctuary.mirrorLake.visible = true;
       if (forest.foliage?.instanceMatrix) {
-        forest.foliage.count = Math.floor(forest.foliage.instanceMatrix.count * (high ? 1 : 0.72));
+        forest.foliage.count = Math.floor(forest.foliage.instanceMatrix.count * (high ? 1 : medium ? 0.86 : 0.72));
       }
-      village.smokeSprites.forEach(({ sprite }, idx) => { sprite.visible = high || idx % 2 === 0; });
+      village.smokeSprites.forEach(({ sprite }, idx) => { sprite.visible = high || (medium ? idx % 3 !== 0 : idx % 2 === 0); });
     },
   };
 }

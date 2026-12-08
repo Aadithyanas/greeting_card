@@ -159,6 +159,7 @@ function createSteamTrain(scene, textures) {
   }
 
   const trainLight = new THREE.PointLight(0xffc466, 10, 14, 1.8);
+  trainLight.userData.perf = 'landmark';
   scene.add(trainLight);
 
   const steams = [];
@@ -498,6 +499,7 @@ function createIceGazebo(scene, textures) {
   root.add(orbGroup);
 
   const gazeboLight = new THREE.PointLight(0x72d8ff, 5.2, 12, 1.9);
+  gazeboLight.userData.perf = 'landmark';
   gazeboLight.position.set(0, 2.2, 0);
   root.add(gazeboLight);
 

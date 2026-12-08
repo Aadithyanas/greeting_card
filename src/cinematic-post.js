@@ -174,7 +174,7 @@ const RAYS_FRAG = /* glsl */ `
       coord -= delta;
       vec2 dl = (coord - light) * vec2(uAspect, 1.0);
       float m = 1.0 - smoothstep(radius * 0.15, radius, length(dl));
-      acc += texture2D(tInput, coord).rgb * m * illum;
+      acc += min(texture2D(tInput, coord).rgb, vec3(1.6)) * m * illum; // clamp HDR so a flash can't flood the frame
       illum *= uDecay;
     }
     return acc / float(N);
@@ -391,7 +391,19 @@ const FINISH_FRAG = /* glsl */ `
   uniform float uAberration;
   uniform float uVignette;
   uniform float uGrain;
+  uniform float uSharpness;
   uniform vec2 uResolution;
+  // spell / impact screen effects (all zero when idle)
+  uniform float uFx;          // master gate
+  uniform vec2 uFxCenter;     // impact point in UV
+  uniform float uShockR;      // shockwave ring radius (aspect-corrected UV units)
+  uniform float uShockAmp;    // ring refraction strength
+  uniform float uZoomBlur;    // radial zoom-blur strength
+  uniform float uFxAberr;     // extra chromatic split
+  uniform float uDesat;       // 0..1 drain colour (the world "holds its breath")
+  uniform float uFlash;       // additive white-gold flash
+  uniform float uInvert;      // 1-frame negative punch
+  uniform float uSpeedLines;  // anime speed lines
   varying vec2 vUv;
 
   float hash(vec2 p) {
@@ -403,13 +415,67 @@ const FINISH_FRAG = /* glsl */ `
   void main() {
     vec2 q = vUv - 0.5;
     float r2 = dot(q * vec2(uResolution.x / uResolution.y, 1.0), q * vec2(uResolution.x / uResolution.y, 1.0));
-    vec2 off = q * r2 * uAberration;
-    vec4 base = texture2D(tDiffuse, vUv);
+    vec2 uv = vUv;
+    float aberr = uAberration;
+    vec2 fd = vec2(0.0);
+    float fdl = 0.0;
+    if (uFx > 0.001) {
+      float asp = uResolution.x / uResolution.y;
+      fd = (vUv - uFxCenter) * vec2(asp, 1.0);
+      fdl = length(fd);
+      // refracting shock ring
+      float ring = exp(-pow((fdl - uShockR) * 18.0, 2.0));
+      uv -= normalize(fd + 1e-5) / vec2(asp, 1.0) * ring * uShockAmp;
+      aberr += uFxAberr + ring * uShockAmp * 0.6;
+    }
+    vec2 off = (uv - 0.5) * r2 * aberr + (uFx > 0.001 ? normalize(fd + 1e-5) * uFxAberr * 0.004 : vec2(0.0));
+    vec4 base = texture2D(tDiffuse, uv);
     vec3 col = vec3(
-      texture2D(tDiffuse, vUv - off).r,
+      texture2D(tDiffuse, uv - off).r,
       base.g,
-      texture2D(tDiffuse, vUv + off).b
+      texture2D(tDiffuse, uv + off).b
     );
+    if (uFx > 0.001 && uZoomBlur > 0.001) {
+      // radial zoom blur toward the impact point
+      vec2 dir = (uv - uFxCenter) * uZoomBlur;
+      vec3 acc = col;
+      for (int i = 1; i < 8; i++) {
+        float k = float(i) / 7.0;
+        acc += texture2D(tDiffuse, uv - dir * k * 0.12).rgb;
+      }
+      col = acc / 8.0;
+    }
+
+    // Contrast-adaptive sharpening (CAS): restores the micro-contrast that FXAA softens,
+    // so a 1x-CSS render still reads crisp on Retina without the cost of 4x MSAA.
+    if (uSharpness > 0.001) {
+      vec2 texel = 1.0 / uResolution;
+      vec3 cN = texture2D(tDiffuse, vUv + vec2(0.0, texel.y)).rgb;
+      vec3 cS = texture2D(tDiffuse, vUv - vec2(0.0, texel.y)).rgb;
+      vec3 cE = texture2D(tDiffuse, vUv + vec2(texel.x, 0.0)).rgb;
+      vec3 cW = texture2D(tDiffuse, vUv - vec2(texel.x, 0.0)).rgb;
+      vec3 blur = (cN + cS + cE + cW) * 0.25;
+      vec3 mn = min(min(min(cN, cS), min(cE, cW)), col);
+      vec3 mx = max(max(max(cN, cS), max(cE, cW)), col);
+      vec3 amp = clamp(min(mn, 1.0 - mx) / max(mx - mn, vec3(1.0 / 255.0)), 0.0, 1.0);
+      col += (col - blur) * uSharpness * amp;
+      col = max(col, vec3(0.0));
+    }
+
+    if (uFx > 0.001) {
+      float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
+      // desaturate but keep the hot spell colours: only the dimmer world loses its colour
+      col = mix(col, vec3(l) * vec3(0.82, 0.9, 1.08), uDesat * (1.0 - smoothstep(0.55, 1.1, l)));
+      // anime-style speed lines rushing to the impact point
+      if (uSpeedLines > 0.001) {
+        float ang = atan(fd.y, fd.x);
+        float lines = hash(vec2(floor(ang * 90.0), floor(uTime * 24.0)));
+        lines = smoothstep(0.82, 1.0, lines) * smoothstep(0.18, 0.75, fdl);
+        col = mix(col, vec3(1.0, 0.97, 0.9), lines * uSpeedLines * 0.55);
+      }
+      col += vec3(1.0, 0.93, 0.78) * uFlash * (0.65 + 0.35 * exp(-fdl * 2.5));
+      col = mix(col, vec3(1.0) - clamp(col, 0.0, 1.0), uInvert);
+    }
 
     // Soft elliptical optical vignette (cos^4-ish falloff)
     float v = 1.0 - smoothstep(0.18, 1.05, r2 * 1.35);
@@ -437,10 +503,21 @@ export class FilmFinishPass extends Pass {
       uniforms: {
         tDiffuse: { value: null },
         uTime: { value: 0 },
-        uAberration: { value: 0.0042 },
+        uAberration: { value: 0.0016 },
         uVignette: { value: 0.32 },
-        uGrain: { value: 0.022 },
+        uGrain: { value: 0.012 },
+        uSharpness: { value: 0 },
         uResolution: { value: new THREE.Vector2(1, 1) },
+        uFx: { value: 0 },
+        uFxCenter: { value: new THREE.Vector2(0.5, 0.5) },
+        uShockR: { value: 0 },
+        uShockAmp: { value: 0 },
+        uZoomBlur: { value: 0 },
+        uFxAberr: { value: 0 },
+        uDesat: { value: 0 },
+        uFlash: { value: 0 },
+        uInvert: { value: 0 },
+        uSpeedLines: { value: 0 },
       },
       vertexShader: FS_VERT,
       fragmentShader: FINISH_FRAG,

@@ -170,16 +170,18 @@ export function createOpenWorldPlayer(scene, textures, { fireworks, audio, magic
   function makeLeg(side) {
     const legPivot = new THREE.Group();
     legPivot.position.set(side * 0.15, 0, 0);
-    const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.08, 0.46, 10), innerSuitMat);
+    const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.08, 0.46, 24), innerSuitMat);
     thigh.position.y = -0.23;
     thigh.castShadow = true;
-    const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.072, 0.44, 10), leatherMat);
+    const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.072, 0.44, 24), leatherMat);
     shin.position.y = -0.66;
     shin.castShadow = true;
-    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.092, 0.088, 0.08, 10), furTrimMat);
+    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.092, 0.088, 0.08, 24), furTrimMat);
     cuff.position.y = -0.46;
-    const boot = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.11, 0.28), leatherMat);
-    boot.position.set(0, -0.87, 0.05);
+    const boot = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.14, 6, 16), leatherMat);
+    boot.rotation.x = Math.PI / 2;
+    boot.scale.set(1, 1, 0.78);
+    boot.position.set(0, -0.86, 0.05);
     boot.castShadow = true;
     legPivot.add(thigh, shin, cuff, boot);
     return legPivot;
@@ -192,19 +194,19 @@ export function createOpenWorldPlayer(scene, textures, { fireworks, audio, magic
   const torso = new THREE.Group();
   hips.add(torso);
 
-  const coatSkirt = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.34, 0.54, 14, 1, false), coatMat);
+  const coatSkirt = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.34, 0.54, 32, 1, false), coatMat);
   coatSkirt.position.y = -0.14;
   coatSkirt.castShadow = true;
-  const skirtTrim = new THREE.Mesh(new THREE.TorusGeometry(0.335, 0.032, 8, 20), furTrimMat);
+  const skirtTrim = new THREE.Mesh(new THREE.TorusGeometry(0.335, 0.032, 12, 40), furTrimMat);
   skirtTrim.rotation.x = Math.PI / 2;
   skirtTrim.position.y = -0.4;
 
-  const chest = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.21, 0.56, 14), coatMat);
+  const chest = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.21, 0.56, 28), coatMat);
   chest.position.y = 0.3;
   chest.scale.set(1.06, 1, 0.78);
   chest.castShadow = true;
 
-  const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.225, 0.225, 0.085, 14), leatherMat);
+  const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.225, 0.225, 0.085, 28), leatherMat);
   belt.position.y = 0.07;
   belt.scale.set(1.04, 1, 0.8);
   const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.095, 0.06), goldMat);
@@ -214,11 +216,12 @@ export function createOpenWorldPlayer(scene, textures, { fireworks, audio, magic
   const beltLantern = new THREE.Mesh(new THREE.OctahedronGeometry(0.06, 0), goldGlowMat);
   beltLantern.position.set(-0.24, 0.04, 0.06);
   const heroLight = new THREE.PointLight(0xffcb78, 2.2, 6.5, 1.9);
+  heroLight.userData.perf = 'explore';
   heroLight.position.set(0, 1.35, 0.45);
   hero.add(heroLight);
 
   // Fur collar & brass epaulettes
-  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.058, 10, 18), furTrimMat);
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.058, 12, 36), furTrimMat);
   collar.rotation.x = Math.PI / 2;
   collar.position.y = 0.58;
   for (const s of [-1, 1]) {
@@ -241,27 +244,78 @@ export function createOpenWorldPlayer(scene, textures, { fireworks, audio, magic
   // Head + Winter Royal Beret/Hood + Goggles
   const headPivot = new THREE.Group();
   headPivot.position.set(0, 0.64, 0);
-  const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.155, 16, 14), skinMat);
+  const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.155, 32, 24), skinMat);
   headMesh.position.y = 0.14;
   headMesh.castShadow = true;
-  const hairBack = new THREE.Mesh(new THREE.SphereGeometry(0.165, 14, 12), leatherMat);
+  const hairBack = new THREE.Mesh(new THREE.SphereGeometry(0.165, 32, 24), leatherMat);
   hairBack.position.set(0, 0.15, -0.04);
-  const hatBase = new THREE.Mesh(new THREE.TorusGeometry(0.158, 0.042, 8, 18), furTrimMat);
+  const hatBase = new THREE.Mesh(new THREE.TorusGeometry(0.158, 0.042, 12, 36), furTrimMat);
   hatBase.rotation.x = Math.PI / 2;
   hatBase.position.y = 0.24;
-  const hatCrown = new THREE.Mesh(new THREE.ConeGeometry(0.165, 0.34, 14), coatMat);
+  const hatCrown = new THREE.Mesh(new THREE.ConeGeometry(0.165, 0.34, 32), coatMat);
   hatCrown.position.set(0, 0.39, -0.04);
   hatCrown.rotation.x = -0.28;
-  const hatPom = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), furTrimMat);
+  const hatPom = new THREE.Mesh(new THREE.SphereGeometry(0.055, 32, 24), furTrimMat);
   hatPom.position.set(0, 0.53, -0.14);
   // Subtle explorer brass goggles on brow
   for (const gx of [-0.058, 0.058]) {
-    const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.025, 10), crystalGlowMat);
+    const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.025, 24), crystalGlowMat);
     lens.rotation.x = Math.PI / 2;
-    lens.position.set(gx, 0.22, 0.155);
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.038, 0.008, 6, 14), goldMat);
-    rim.position.set(gx, 0.22, 0.165);
+    lens.position.set(gx, 0.262, 0.148);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.038, 0.008, 12, 32), goldMat);
+    rim.position.set(gx, 0.262, 0.158);
     headPivot.add(lens, rim);
+  }
+  // Expressive face: glossy eyes with catch-lights (blinking), rosy cheeks, button nose, smile, hair fringe
+  const faceEyeMat = new THREE.MeshPhysicalMaterial({ color: 0x1b120e, roughness: 0.05, clearcoat: 1 });
+  const faceShineMat = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
+  const faceCheekMat = new THREE.MeshStandardMaterial({ color: 0xff8e96, roughness: 0.8, transparent: true, opacity: 0.7 });
+  const faceSph = new THREE.SphereGeometry(1, 20, 14);
+  const heroEyes = [];
+  for (const side of [-1, 1]) {
+    const eye = new THREE.Group();
+    eye.position.set(side * 0.056, 0.135, 0.138);
+    eye.rotation.y = side * 0.32;
+    const ball = new THREE.Mesh(faceSph, faceEyeMat);
+    ball.scale.set(0.024, 0.031, 0.014);
+    const shine = new THREE.Mesh(faceSph, faceShineMat);
+    shine.scale.set(0.009, 0.009, 0.005);
+    shine.position.set(side * 0.007, 0.011, 0.011);
+    const shine2 = new THREE.Mesh(faceSph, faceShineMat);
+    shine2.scale.set(0.004, 0.004, 0.003);
+    shine2.position.set(-side * 0.006, -0.01, 0.012);
+    eye.add(ball, shine, shine2);
+    const brow = new THREE.Mesh(new THREE.CapsuleGeometry(0.006, 0.028, 4, 8), leatherMat);
+    brow.rotation.z = Math.PI / 2 + side * 0.12;
+    brow.position.set(side * 0.058, 0.188, 0.142);
+    const cheek = new THREE.Mesh(faceSph, faceCheekMat);
+    cheek.scale.set(0.028, 0.016, 0.01);
+    cheek.position.set(side * 0.09, 0.09, 0.122);
+    cheek.rotation.y = side * 0.6;
+    headPivot.add(eye, brow, cheek);
+    heroEyes.push(eye);
+  }
+  const heroNose = new THREE.Mesh(faceSph, skinMat);
+  heroNose.scale.set(0.018, 0.016, 0.016);
+  heroNose.position.set(0, 0.105, 0.155);
+  const heroSmile = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.0045, 6, 16, Math.PI), new THREE.MeshStandardMaterial({ color: 0x8a2a30, roughness: 0.6 }));
+  heroSmile.rotation.z = Math.PI;
+  heroSmile.position.set(0, 0.078, 0.148);
+  headPivot.add(heroNose, heroSmile);
+  for (let i = 0; i < 5; i += 1) {
+    const lock = new THREE.Mesh(faceSph, leatherMat);
+    const x = (i - 2) * 0.05;
+    lock.scale.set(0.05, 0.03, 0.035);
+    lock.position.set(x, 0.225 - Math.abs(x) * 0.25, 0.115 - Math.abs(x) * 0.35);
+    lock.rotation.z = -x * 2.2;
+    headPivot.add(lock);
+  }
+  // Ear muffs-style side hair
+  for (const side of [-1, 1]) {
+    const side_ = new THREE.Mesh(faceSph, leatherMat);
+    side_.scale.set(0.035, 0.08, 0.06);
+    side_.position.set(side * 0.14, 0.12, 0.0);
+    headPivot.add(side_);
   }
   headPivot.add(headMesh, hairBack, hatBase, hatCrown, hatPom);
   torso.add(headPivot);
@@ -270,19 +324,22 @@ export function createOpenWorldPlayer(scene, textures, { fireworks, audio, magic
   function makeArm(side) {
     const shoulder = new THREE.Group();
     shoulder.position.set(side * 0.31, 0.5, 0);
-    const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.064, 0.34, 10), coatMat);
+    const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.064, 0.34, 24), coatMat);
     upper.position.y = -0.16;
     upper.castShadow = true;
     const elbow = new THREE.Group();
     elbow.position.y = -0.32;
-    const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.054, 0.3, 10), coatMat);
+    const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.054, 0.3, 24), coatMat);
     forearm.position.y = -0.14;
-    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.06, 10), furTrimMat);
+    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.06, 24), furTrimMat);
     cuff.position.y = -0.26;
-    const glove = new THREE.Mesh(new THREE.SphereGeometry(0.058, 10, 8), leatherMat);
+    const glove = new THREE.Mesh(new THREE.SphereGeometry(0.058, 32, 24), leatherMat);
     glove.position.y = -0.31;
     elbow.add(forearm, cuff, glove);
-    shoulder.add(upper, elbow);
+    const shoulderCap = new THREE.Mesh(new THREE.SphereGeometry(0.088, 24, 16), coatMat);
+    shoulderCap.scale.set(1.1, 0.9, 1.0);
+    shoulderCap.castShadow = true;
+    shoulder.add(upper, elbow, shoulderCap);
     return { shoulder, elbow, hand: glove };
   }
   const armL = makeArm(-1);
@@ -1151,6 +1208,11 @@ export function createOpenWorldPlayer(scene, textures, { fireworks, audio, magic
     torso.rotation.x = stride * 0.12;
     torso.rotation.y = swingAnim > 0 ? Math.sin(swingAnim * Math.PI) * (comboStep === 2 ? -0.95 : 0.95) : 0;
     headPivot.rotation.y = -torso.rotation.y * 0.45 + Math.sin(simT * 1.1) * 0.06 * (1 - stride);
+    {
+      const bp = simT % 4.1;
+      const open = bp < 0.14 ? Math.abs(bp - 0.07) / 0.07 : 1;
+      heroEyes[0].scale.y = heroEyes[1].scale.y = Math.max(0.1, open);
+    }
 
     // Weapon-specific arm poses & combat swings
     const w = getWeapon();

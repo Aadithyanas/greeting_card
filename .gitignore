@@ -1,2 +1,7 @@
 node_modules
 dist
+Archive/
+Archive.zip
+__MACOSX/
+.DS_Store
+Thumbs.db

@@ -6,6 +6,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { MSAARenderPass, CinematicLensPass, FilmFinishPass, projectLight } from './cinematic-post.js';
+import { SpellScreenPass } from './spell-screen.js';
 import { createArcticEnvironmentMap, createProceduralTextures } from './textures.js';
 import { createEnvironment, MOOD_PRESETS } from './environment.js';
 import { createChristmasTree } from './tree.js';
@@ -13,7 +14,11 @@ import { createWorldLandmarks } from './world-landmarks.js';
 import { createWorldFauna } from './world-fauna.js';
 import { createWorldExpansion } from './world-expansion.js';
 import { createSkySpectacle } from './sky-spectacle.js';
+import { createSkyMountainDecor } from './sky-mountain-decor.js';
 import { createGrandArchitecture } from './world-grand-architecture.js';
+import { createWinterFestival } from './winter-festival.js';
+import { createStaticBatcher } from './static-batcher.js';
+import { createLetterFx } from './letter-fx.js';
 import { createAssetPipeline } from './asset-pipeline.js';
 import { createFireworks } from './fireworks.js';
 import { GestureController } from './gestures.js';
@@ -24,6 +29,10 @@ import { createCinematicDetails } from './cinematic-details.js';
 import { createTreePhotos } from './tree-photos.js';
 import { createMagicShow } from './magic-show.js';
 import { createOpenWorldPlayer, WEAPONS } from './open-world-player.js';
+import { createDetailCuller } from './detail-culler.js';
+import { createFiveElementsSpell } from './five-elements-spell.js';
+import { SPELL_MODES, getSpellMode } from './spell-modes.js';
+import { createSleighRide } from './sleigh-ride.js';
 import { DURATION, clamp, smoothstep, damp, hash01 } from './utils.js';
 
 const INTRO_POSITION = new THREE.Vector3(13.5, 8.2, 28.5);
@@ -60,6 +69,24 @@ function init() {
   renderer.info.autoReset = false;
   host.appendChild(renderer.domElement);
   renderer.domElement.setAttribute('aria-label', '实时 3D 圣诞奇境。拖动环绕、滚轮缩放，点击列车、摩天轮、雪人、照片与礼物，或开启摄像头使用 12 种手势互动。');
+
+  // ========== 设备能力探测（macOS Retina / Apple Silicon） ==========
+  // Windows 上通常以 1x~1.5x DPR 运行；Mac Retina 是 2x，且 Safari/Chrome 的 ANGLE Metal
+  // 路径对高分辨率 + 多 MSAA + 多点光源非常敏感。这里据此选择像素预算与默认画质。
+  const gpuName = (() => {
+    try {
+      const gl = renderer.getContext();
+      const ext = gl.getExtension('WEBGL_debug_renderer_info');
+      return ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || '') : '';
+    } catch {
+      return '';
+    }
+  })();
+  const navPlatform = navigator.userAgentData?.platform || navigator.platform || '';
+  const isMac = /mac/i.test(navPlatform) || /Macintosh/i.test(navigator.userAgent) || /Apple/i.test(gpuName);
+  const isAppleSilicon = /Apple\s*M\d/i.test(gpuName);
+  // Intel/旧款 Mac 的核显更弱，默认从均衡档起步
+  const isLowPowerMac = isMac && !isAppleSilicon;
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(MOOD_PRESETS.aurora.bg);
@@ -113,19 +140,71 @@ function init() {
   scene.add(auroraFill);
 
   const bounce = new THREE.PointLight(MOOD_PRESETS.aurora.warmColor, MOOD_PRESETS.aurora.warmIntensity, 24, 1.85);
+  bounce.userData.perf = 'core';
   bounce.position.set(0, 2.4, 3.6);
   scene.add(bounce);
 
   // Build World Modules
-  const environment = createEnvironment(scene, camera, textures);
+  // Collect the roots each world module adds so the static batcher can merge their props.
+  const batchRoots = [];
+  const captureRoots = (build) => {
+    const before = new Set(scene.children);
+    const result = build();
+    scene.children.forEach((c) => { if (!before.has(c)) batchRoots.push(c); });
+    return result;
+  };
+  const environment = captureRoots(() => createEnvironment(scene, camera, textures));
   const tree = createChristmasTree(scene, textures);
-  const landmarks = createWorldLandmarks(scene, textures);
-  const fauna = createWorldFauna(scene);
-  const expansion = createWorldExpansion(scene, textures);
+  const landmarks = captureRoots(() => createWorldLandmarks(scene, textures));
+  const fauna = captureRoots(() => createWorldFauna(scene));
+  const expansion = captureRoots(() => createWorldExpansion(scene, textures));
   const skySpectacle = createSkySpectacle(scene);
-  const grandArch = createGrandArchitecture(scene, textures);
+  const skyMountainDecor = createSkyMountainDecor(scene);
+  const grandArch = captureRoots(() => createGrandArchitecture(scene, textures));
+  const festival = captureRoots(() => createWinterFestival(scene));
+  // Observe ~3.6 s of live animation, then merge every leaf that never moved relative to its parent.
+  const staticBatcher = createStaticBatcher(batchRoots, {
+    onDone: ({ removed, added, ms }) => {
+      if (import.meta.env?.DEV) console.info(`[batcher] merged ${removed} static meshes into ${added} batches in ${ms.toFixed(1)} ms`);
+    },
+  });
   const assetPipeline = createAssetPipeline(scene, renderer, { onAssetToast: (title, msg) => showToast(title, msg, 4200) });
   const fireworks = createFireworks(scene);
+  fireworks.setViewer(camera);
+  const detailCuller = createDetailCuller(scene, camera);
+  let spellModeId = (() => { try { return getSpellMode(localStorage.getItem('xmas-spell-mode')).id; } catch { return 'five'; } })();
+  let spell = createFiveElementsSpell(scene, { mode: spellModeId });
+  const sleighRide = createSleighRide(scene, {
+    onRing: (index, pos, color, hit, total) => {
+      fireworks.burstAt(simT, pos, color, 0.62);
+      audio.play('star');
+      sleighShout(hit >= total ? '全部星环都穿过啦！' : `星环 ${hit} / ${total}`, hit >= total ? '你是今晚最棒的雪橇驾驶员 ✦' : '');
+      if (hit >= total) {
+        const c = [0xffd87c, 0xff9ec4, 0x84ebff, 0x6ef5c4];
+        for (let k = 0; k < 4; k += 1) fireworks.burstAt(simT + k * 0.25, pos.clone().add(new THREE.Vector3((k - 1.5) * 5, 3 + k, 0)), c[k], 0.9);
+      }
+    },
+    onGiftLand: (pos, color) => {
+      fireworks.burstAt(simT, pos, color, 0.75);
+      audio.play('firework');
+    },
+    onLap: (lap) => sleighShout(`第 ${lap + 1} 圈`, '星环已重新点亮'),
+    onSight: (name, sub, pos) => {
+      sleighShout(`途经 · ${name}`, sub);
+      if (pos) {
+        const c = [0xffd87c, 0xff9ec4, 0x84ebff];
+        for (let k = 0; k < 3; k += 1) fireworks.burstAt(simT + k * 0.2, pos.clone().add(new THREE.Vector3((k - 1) * 4, 8 + k * 1.5, 0)), c[k], 0.55);
+      }
+    },
+    onFirework: (pos, color, power) => fireworks.burstAt(simT, pos, color, power),
+    onRouteChange: (name, label) => {
+      sleighShout(`航线 · ${label}`, '驯鹿们正在转向新的航线');
+      document.querySelectorAll('[data-sleigh-route]').forEach((b) => b.classList.toggle('active', b.dataset.sleighRoute === name));
+      const el = document.getElementById('sleigh-route');
+      if (el) el.textContent = label;
+      audio.play('bells');
+    },
+  });
   const details = createCinematicDetails(scene);
   const magicShow = createMagicShow(scene);
   const pointerMagic = createPointerMagic(scene, camera, renderer.domElement, () => camera.position.distanceTo(controls.target));
@@ -145,13 +224,33 @@ function init() {
   const scenePass = new MSAARenderPass(scene, camera, 4);
   composer.addPass(scenePass);
   const bloom = new UnrealBloomPass(new THREE.Vector2(Math.max(1, Math.floor(window.innerWidth * 0.5)), Math.max(1, Math.floor(window.innerHeight * 0.5))), 0.36, 0.52, 1.18);
+  // Scrub NaN/Inf/overflow before the bloom blur: a single bad HDR pixel would otherwise smear into
+  // large black squares through the mip chain (seen at the spell's impact frame).
+  {
+    const hp = bloom.materialHighPassFilter;
+    hp.fragmentShader = hp.fragmentShader.replace(
+      'vec4 texel = texture2D( tDiffuse, vUv );',
+      `vec4 texel = texture2D( tDiffuse, vUv );
+      if (!(texel.r >= 0.0)) texel.r = 0.0;
+      if (!(texel.g >= 0.0)) texel.g = 0.0;
+      if (!(texel.b >= 0.0)) texel.b = 0.0;
+      texel.rgb = min(texel.rgb, vec3(24.0));`,
+    );
+    hp.needsUpdate = true;
+  }
   composer.addPass(bloom);
+  let bloomBaseStrength = bloom.strength;
+  let bloomBaseThreshold = bloom.threshold;
+  let streakBaseStrength = 0.28;
+  let baseExposure = renderer.toneMappingExposure;
   const lens = new CinematicLensPass();
   composer.addPass(lens);
   composer.addPass(new OutputPass());
   const fxaa = new ShaderPass(FXAAShader);
   fxaa.enabled = false;
   composer.addPass(fxaa);
+  const spellScreen = new SpellScreenPass();   // per-mode entrance / lens / full-map wave (off when idle)
+  composer.addPass(spellScreen);
   const filmFinish = new FilmFinishPass();
   composer.addPass(filmFinish);
   function updateFXAAResolution(ratio) {
@@ -170,12 +269,38 @@ function init() {
     // Rays widen as the camera comes closer to the star so the shafts keep a consistent on-screen size
     const starDist = camera.position.distanceTo(starWorld);
     ru.uRadius0.value = THREE.MathUtils.clamp(3.0 / Math.max(1, starDist), 0.055, 0.26);
-    ru.uIntensity0.value = starVis * (0.72 + state.pulse * 1.15);
+    ru.uIntensity0.value = starVis * (0.72 + state.pulse * (spell.isActive() ? 0.2 : 1.15));
     environment.moon.getWorldPosition(moonWorld);
     const moonVis = projectLight(moonWorld, camera, ru.uLight1.value);
     ru.uRadius1.value = THREE.MathUtils.clamp(8.5 / Math.max(1, camera.position.distanceTo(moonWorld)), 0.04, 0.18);
     ru.uIntensity1.value = moonVis * (0.42 + state.moonPulse * 1.25);
+    const cu = lens.compositeUniforms;
+    const lf = spell.getLens();
+    if (lf) {
+      // the magic circle and the impact become the light sources of the volumetric shafts
+      const v0 = projectLight(lf.p0, camera, ru.uLight0.value);
+      ru.uRadius0.value = THREE.MathUtils.clamp(lf.r0 / Math.max(1, camera.position.distanceTo(lf.p0)), 0.06, 0.62);
+      ru.uIntensity0.value = v0 * lf.i0;
+      ru.uTint0.value.setRGB(...spell.mode.lens);
+      if (lf.i1 > 0.01) {
+        const v1 = projectLight(lf.p1, camera, ru.uLight1.value);
+        ru.uRadius1.value = THREE.MathUtils.clamp(lf.r1 / Math.max(1, camera.position.distanceTo(lf.p1)), 0.05, 0.4);
+        ru.uIntensity1.value = v1 * lf.i1;
+      }
+      cu.uStreakStrength.value = streakBaseStrength * lf.streak;
+      const atm = spell.getAtmosphere();
+      cu.uContrast.value = 1.12 * atm.contrast;
+      cu.uSaturation.value = 1.14 * atm.saturation;
+      spellLensActive = true;
+    } else if (spellLensActive) {
+      spellLensActive = false;
+      ru.uTint0.value.setRGB(1.0, 0.82, 0.52);
+      cu.uStreakStrength.value = streakBaseStrength;
+      cu.uContrast.value = 1.12;
+      cu.uSaturation.value = 1.14;
+    }
   }
+  let spellLensActive = false;
 
   // Mood state
   let currentMoodIndex = 0;
@@ -247,10 +372,17 @@ function init() {
   let introProgress = 0;
   let introFinished = false;
   let letterDismissed = false;
+  let setLetterBackdropMode = () => {};
   let qualityMode = 'auto';
-  let qualityTier = 'high';
+  let qualityTier = 'ultra';
   let frameEMA = 16;
+  let frameJitter = 0;
+  let resCeiling = 1;
+  let resCeilingUntil = 0;
   let lastQualityChange = performance.now();
+  let lastAutoCheck = 0;
+  let slowTierStreak = 0;
+  const autoQualityLog = [];
   let cameraTransition = null;
   let lastCameraInput = 0;
   let toastTimer = 0;
@@ -314,6 +446,15 @@ function init() {
   const letterEnterBtn = document.getElementById('letter-enter');
   const letterWishInput = document.getElementById('letter-wish-input');
   let envelopeOpened = false;
+  const letterStage = letterEnvelope?.parentElement;
+  const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+  const letterFxCanvas = document.getElementById('letter-fx');
+  const letterFx = letterFxCanvas ? createLetterFx(letterFxCanvas, { reducedMotion: prefersReducedMotion }) : null;
+  if (document.body.classList.contains('letter-open')) letterFx?.start();
+  const centerOf = (el) => {
+    const r = el.getBoundingClientRect();
+    return [r.left + r.width / 2, r.top + r.height / 2];
+  };
 
   function spawnEnvelopeSparks() {
     if (!envelopeSparks || state.motionScale < 0.5) return;
@@ -346,8 +487,23 @@ function init() {
     if (envelopeOpened) return;
     envelopeOpened = true;
     letterEnvelope.style.transform = '';
-    letterEnvelope.classList.add('opening');
-    spawnEnvelopeSparks();
+    letterStage?.classList.add('is-open');
+    // Fill the two seal halves with copies of the wax medallion, then crack → split → open.
+    const sealSvg = letterEnvelope.querySelector('.wax-seal svg');
+    letterEnvelope.querySelectorAll('.seal-half').forEach((half) => {
+      if (sealSvg && !half.firstChild) half.appendChild(sealSvg.cloneNode(true));
+    });
+    letterEnvelope.classList.add('cracking');
+    setTimeout(() => {
+      letterEnvelope.classList.add('opening');
+      const seal = letterEnvelope.querySelector('.wax-seal');
+      if (seal && letterFx) {
+        const [sx, sy] = centerOf(seal);
+        letterFx.burst(sx, sy, { count: 90, speed: 320, heartCount: 22 });
+      } else {
+        spawnEnvelopeSparks();
+      }
+    }, prefersReducedMotion ? 0 : 280);
     audio.ensure();
     if (audio.context) {
       const prev = audio.soundEnabled;
@@ -366,16 +522,22 @@ function init() {
       letterEnvelope.classList.add('opened');
       letterCard.classList.add('visible');
       letterCard.setAttribute('aria-hidden', 'false');
-      letterEnterBtn.focus();
-    }, 640);
+      letterEnterBtn.focus({ preventScroll: true });
+    }, prefersReducedMotion ? 300 : 1250);
   }
 
   function enterWonderland() {
     if (letterDismissed && letterOverlay.classList.contains('dismissed')) return;
     const isFirstEntry = !letterDismissed;
     letterDismissed = true;
+    if (letterFx) {
+      const [bx, by] = centerOf(letterEnterBtn);
+      letterFx.burst(bx, by, { count: 140, speed: 420, heartCount: 34 });
+      setTimeout(() => { if (letterOverlay.classList.contains('dismissed')) letterFx.stop(); }, 1500);
+    }
     letterOverlay.classList.add('dismissed');
     document.body.classList.remove('letter-open');
+    setLetterBackdropMode(false);
     const pendingWish = letterWishInput?.value.trim() || '';
     if (letterWishInput) letterWishInput.value = '';
     if (isFirstEntry) {
@@ -405,6 +567,9 @@ function init() {
   function reopenLetter() {
     letterOverlay.classList.remove('dismissed');
     document.body.classList.add('letter-open');
+    setLetterBackdropMode(true);
+    letterFx?.start();
+    letterStage?.classList.add('is-open');
     envelopeOpened = true;
     letterEnvelope.classList.add('opening', 'opened');
     letterCard.classList.add('visible');
@@ -803,10 +968,10 @@ function init() {
     guide.classList.toggle('over-gallery', viewerOpen);
     if (viewerOpen) {
       guide.querySelector('strong').textContent = '左右挥手切图 · ✌️下一张 · 👍上一张';
-      guide.querySelector('small').textContent = '🤟自动放映 · 捏合/握拳返回圣诞树';
+      guide.querySelector('small').textContent = '🤟自动放映 · 松开OK关闭 · 张掌返回圣诞树';
     } else {
       guide.querySelector('strong').textContent = '左右挥手切图 · ✌️下一张 · 👍上一张';
-      guide.querySelector('small').textContent = '移动手掌选定 · 捏合看大图 · 握拳返回全景';
+      guide.querySelector('small').textContent = '移动手掌选定 · 👌OK再松开看大图 · 张掌返回全景';
     }
     if (cameraActive) document.getElementById('camera-status').textContent = photoWallActive || viewerOpen ? '照片手势已开启' : '12 种手势已开启';
   }
@@ -814,7 +979,7 @@ function init() {
   let photoWall;
   const gallery = createGallery({
     onCapture: capturePostcard,
-    onItemsChange(items) { photoWall?.setItems(items); if (activeCameraView === 'photos') updatePhotoWallHud(); },
+    onItemsChange(items) { photoWall?.setItems(items); sleighRide.setPhotos(items); spell.setPhotos(items); if (activeCameraView === 'photos') updatePhotoWallHud(); },
     onOpen() {
       resumeAfterGallery = !paused;
       paused = true;
@@ -838,6 +1003,9 @@ function init() {
       }
     },
   });
+  sleighRide.setPhotos(gallery.getItems());
+  spell.setPhotos(gallery.getItems(), { anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) });
+  setTimeout(() => warmSpell(), 5000);   // compile the chosen ultimate in the background after load
   photoWall = createTreePhotos(scene, gallery.getItems(), {
     textures,
     maxAnisotropy: renderer.capabilities.getMaxAnisotropy(),
@@ -926,14 +1094,14 @@ function init() {
     const frame = photoWall.getFrame(currentPhotoId);
     if (frame) setActiveMagic('photo', frame.position);
     sceneState.textContent = fromGesture ? '剪刀手开启 · 树上照片墙' : '镜头 · 树上的立体照片墙';
-    if (fromGesture) showToast('照片墙已经开启', '移动手掌选定，单指旋转视角，捏合打开照片。');
+    if (fromGesture) showToast('照片墙已经开启', '移动手掌选定，单指旋转视角，比 OK 再松开打开照片。');
   }
 
   function openGesturePhoto() {
     if (!document.getElementById('photo-viewer').hidden) {
       const returningToGrid = !document.getElementById('gallery').hidden;
       gallery.closeViewer();
-      sceneState.textContent = returningToGrid ? '捏合返回 · 冬日摄影集' : '捏合返回 · 树上照片墙';
+      sceneState.textContent = returningToGrid ? 'OK 松开 · 冬日摄影集' : 'OK 松开 · 树上照片墙';
       return true;
     }
     const galleryHidden = document.getElementById('gallery').hidden;
@@ -947,7 +1115,7 @@ function init() {
     fireworks.burstAt(simT, frame.position, 0xffd37a, 0.34);
     setActiveMagic('photo', frame.position);
     audio.play('star');
-    sceneState.textContent = '捏合打开 · 珍藏冬日记忆';
+    sceneState.textContent = 'OK 松开 · 珍藏冬日记忆';
     gallery.openPhotoById(id);
     return true;
   }
@@ -955,17 +1123,17 @@ function init() {
   function handlePhotoFist() {
     if (!document.getElementById('photo-viewer').hidden) {
       gallery.closeViewer();
-      sceneState.textContent = '握拳返回 · 回到圣诞树';
+      sceneState.textContent = '张掌返回 · 回到圣诞树';
       return true;
     }
     if (!document.getElementById('gallery').hidden) {
       gallery.close();
-      sceneState.textContent = '握拳返回 · 冬日记忆已收好';
+      sceneState.textContent = '张掌返回 · 冬日记忆已收好';
       return true;
     }
     if (activeCameraView === 'photos' || activeCameraView === 'heartwall') {
       setCameraView('panorama');
-      sceneState.textContent = '握拳返回 · 奇境全景';
+      sceneState.textContent = '张掌返回 · 奇境全景';
       return true;
     }
     return false;
@@ -1006,6 +1174,9 @@ function init() {
   function updateGiftQuest() {
     const count = collectedGifts.size;
     document.getElementById('gift-count').textContent = `${count} / 5`;
+    const hubGift = document.getElementById('hub-gift-count');
+    if (hubGift) hubGift.textContent = `${count}/5`;
+    document.getElementById('settings-toggle')?.classList.toggle('gift-complete', count >= 5);
     document.getElementById('gift-progress').style.width = `${count * 20}%`;
     document.querySelectorAll('#gift-pips i').forEach((pip, idx) => pip.classList.toggle('found', idx < count));
     document.querySelector('.gift-quest').classList.toggle('complete', count >= 5);
@@ -1102,7 +1273,9 @@ function init() {
     gazebo: { kicker: '极光冰晶许愿亭 · 星盘共鸣', title: '冰晶回响', subtitle: '悬浮星盘在镜面冰湖上空共鸣，写下你的圣诞心愿吧', color: '#8eeeff', rgb: '142, 238, 255', push: 1.5 },
   };
 
+  let treeShowHoldUntil = 0;
   function setActiveMagic(name, origin = null, customSubtitle = null) {
+    treeShowHoldUntil = simT + 25;
     const config = MAGIC_FEEDBACK[name];
     if (!config) return;
     document.getElementById('toast').classList.remove('visible');
@@ -1364,36 +1537,54 @@ function init() {
       handCursor.style.left = `${clamp(data.x, 0.04, 0.96) * window.innerWidth}px`;
       handCursor.style.top = `${clamp(data.y, 0.08, 0.88) * window.innerHeight}px`;
       handCursor.dataset.gesture = data.gesture;
-      handCursor.querySelector('strong').textContent = handPhotoId ? '捏合打开照片' : data.label;
+      handCursor.querySelector('strong').textContent = handPhotoId ? '👌 OK 再松开 · 打开照片' : data.label;
     },
-    onGesture(name, hand) {
+    onGesture(name, hand, previous) {
       if (document.body.classList.contains('letter-open')) return;
+      if (spell.isActive()) return; // the 五行天降 cinematic owns the scene while it plays
       handRotating = name === 'point';
+      // ✊ is reserved for the 五行天降 spell (draw two circles) and never touches photos or other magic
+      if (name === 'fist') return;
       const inPhotoMode = isPhotoGestureMode();
       const viewerOpen = !document.getElementById('photo-viewer').hidden;
+      // 👌 photos open / close when the OK sign is RELEASED, so a passing OK never pops anything up
+      if (previous === 'ok' && name !== 'ok' && okPhotoArmed) {
+        okPhotoArmed = false;
+        if (openGesturePhoto()) return;
+      }
+      if (name === 'ok') {
+        okPhotoArmed = inPhotoMode || viewerOpen || Boolean(handPhotoId);
+        if (okPhotoArmed) {
+          sceneState.textContent = viewerOpen ? '松开 OK · 关闭照片' : '松开 OK · 打开照片';
+          return;
+        }
+        cycleMood();
+        return;
+      }
       if (inPhotoMode) {
         if (name === 'photos') { browsePhotos(1, true); return; }
         if (name === 'like') { browsePhotos(-1, true); return; }
         if (name === 'wish' && viewerOpen) { document.getElementById('viewer-slideshow')?.click(); return; }
-        if (name === 'fist' && handlePhotoFist()) return;
-        if ((name === 'pinch' || name === 'ok') && openGesturePhoto()) return;
+        if (name === 'open' && !viewerOpen) { handlePhotoFist(); return; } // open palm steps back out of the photo wall
         if (name === 'point' && !viewerOpen && document.getElementById('gallery').hidden) { startHandRotation(); return; }
         return;
       }
       if (name === 'photos') { revealPhotos(true); return; }
-      if (handPhotoId && (name === 'pinch' || name === 'ok') && openGesturePhoto()) return;
       if (name === 'point' && document.getElementById('gallery').hidden) { startHandRotation(); return; }
       if (name === 'rock') { triggerPartyMode(); return; }
-      if (name === 'ok') { cycleMood(); return; }
       if (name === 'wish') { triggerWishStorm(); return; }
       if (name === 'like') { startGrandShow(true); return; }
-      if (name === 'fist' && handlePhotoFist()) return;
-      if (name === 'pinch' && openGesturePhoto()) return;
       if (name === 'open') triggerScatter();
-      else if (name === 'fist') triggerGather();
       else if (name === 'pinch' && hand) startPinch(1 - hand.center.x, hand.center.y);
     },
     onPrayer() { if (!document.body.classList.contains('letter-open')) triggerPrayerBlessing(); },
+    onSpellCharge(progress) { if (!spell.isActive() && progress > 0.04) showSpellCharge(progress); },
+    onSpellArmed() {
+      if (spell.isActive()) return;
+      showSpellCharge(1, true);
+      audio.play('star');
+    },
+    onSpellCast() { castSpell(true); },
     onSwipe(direction) {
       if (activeCameraView === 'photos' || !document.getElementById('photo-viewer').hidden) {
         browsePhotos(direction, true);
@@ -1488,6 +1679,21 @@ function init() {
   }));
   document.getElementById('camera-enable').addEventListener('click', () => gesture.start());
   document.getElementById('camera-close').addEventListener('click', () => gesture.stop());
+  // 摄像头预览：默认“仅骨骼”（隐私优先），可切换为“人物 + 骨骼”。
+  const cameraPreviewButtons = document.querySelectorAll('.camera-preview-switch [data-preview]');
+  function setCameraPreview(mode) {
+    const next = mode === 'person' ? 'person' : 'skeleton';
+    gesture.setPreviewMode(next);
+    cameraPreviewButtons.forEach((btn) => {
+      const active = btn.dataset.preview === next;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    });
+  }
+  cameraPreviewButtons.forEach((btn) => {
+    btn.addEventListener('click', () => setCameraPreview(btn.dataset.preview));
+  });
+  setCameraPreview('skeleton');
   document.getElementById('gift-locate').addEventListener('click', locateGift);
   const wandButton = document.getElementById('wand-toggle');
   wandButton.addEventListener('click', () => {
@@ -1600,7 +1806,7 @@ function init() {
     if (open) {
       setWishModal(false);
       setMagicDock(false);
-      document.getElementById('quality-select').focus();
+      document.getElementById('quality-select').focus({ preventScroll: true });
     }
   }
   settingsToggle.addEventListener('click', () => setSettings(settings.hidden));
@@ -1621,6 +1827,23 @@ function init() {
     }
   });
   document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && sleighRide.isActive() && settings.hidden && wishModal.hidden) {
+      event.preventDefault();
+      setSleighRide(false);
+      return;
+    }
+    if (event.key === 'Tab' && !event.altKey && !event.metaKey && !event.ctrlKey && !event.shiftKey) {
+      const tgt = event.target;
+      const typing = tgt instanceof HTMLTextAreaElement || (tgt instanceof HTMLInputElement && tgt.type !== 'range' && tgt.type !== 'checkbox');
+      if (!typing && !document.body.classList.contains('letter-open') && wishModal.hidden) {
+        event.preventDefault();
+        const open = settings.hidden;
+        setSettings(open);
+        if (!open) settingsToggle.focus({ preventScroll: true });
+        audio.play?.('ui');
+        return;
+      }
+    }
     if (event.key === 'Escape' && !wishModal.hidden) {
       event.preventDefault();
       setWishModal(false);
@@ -1659,39 +1882,138 @@ function init() {
   });
 
   // ========== 4 档画质渲染管线与实时画质胶囊 ==========
+  // 以“渲染像素预算”控制成本，而不是只看 DPR 上限：
+  //  - Mac Retina 的 CSS 分辨率本身已很高，1.0x 就是清晰原生像素；再乘 1.4/1.85 会直接压垮 GPU。
+  //  - 4K/超宽屏也能被预算自动限制，避免窗口越大越卡。
+  const DPR_CAPS = {
+    silicon: { ultra: 1.8, high: 1.5, medium: 1.15, low: 0.9 },
+    mac: { ultra: 1.5, high: 1.25, medium: 1.0, low: 0.8 },
+    default: { ultra: 1.85, high: 1.4, medium: 1.15, low: 1.0 },
+  };
+  const PIXEL_BUDGETS = {
+    // 动态分辨率（dynResScale）会在掉帧时先平滑降低像素数，所以这里可以把清晰度上限放得更高。
+    silicon: { ultra: 2250000, high: 1800000, medium: 1300000, low: 950000 },
+    mac: { ultra: 1500000, high: 1300000, medium: 950000, low: 700000 },
+    default: { ultra: 3300000, high: 2600000, medium: 1800000, low: 1100000 },
+  };
+  // Mac 上任何 MSAA 的带宽成本都远高于 FXAA+CAS；用 1x CSS + FXAA + 锐化保持清晰，
+  // 这样“电影超清”也能稳定 60，而不是 2.4M 像素 + 11 灯导致的 30 帧。
+  const MSAA_SAMPLES = {
+    silicon: { ultra: 0, high: 0, medium: 0, low: 0 },
+    mac: { ultra: 0, high: 0, medium: 0, low: 0 },
+    default: { ultra: 4, high: 4, medium: 2, low: 0 },
+  };
+  const perfProfile = isAppleSilicon ? 'silicon' : isMac ? 'mac' : 'default';
   const QUALITY_PRESETS = {
-    ultra: { label: '电影超清', maxDpr: 1.85, msaa: 4, streaks: true, rays: true, bloomStr: 0.40, bloomRad: 0.56, bloomThr: 1.15, streakStr: 0.32, subTier: 'high', spec: '1.85× 超采样 · 4×MSAA · 丁达尔光束与变形眩光全开' },
-    high: { label: '高画质', maxDpr: 1.4, msaa: 4, streaks: true, rays: true, bloomStr: 0.36, bloomRad: 0.52, bloomThr: 1.18, streakStr: 0.28, subTier: 'high', spec: '1.4× 高清渲染 · 4×MSAA · 电影级泛光与光束' },
-    medium: { label: '均衡流畅', maxDpr: 1.15, msaa: 2, streaks: true, rays: false, bloomStr: 0.30, bloomRad: 0.44, bloomThr: 1.20, streakStr: 0.20, subTier: 'high', spec: '1.15× 均衡清晰度 · 2×MSAA · 稳定 60 帧优先' },
-    low: { label: '极速节能', maxDpr: 1.0, msaa: 0, streaks: false, rays: false, bloomStr: 0.24, bloomRad: 0.36, bloomThr: 1.24, streakStr: 0.0, subTier: 'low', spec: '1.0× 原生渲染 · FXAA · 轻量化粒子负载' },
+    ultra: { label: '电影超清', maxDpr: DPR_CAPS[perfProfile].ultra, pixelBudget: PIXEL_BUDGETS[perfProfile].ultra, msaa: MSAA_SAMPLES[perfProfile].ultra, streaks: true, rays: true, bloomStr: 0.38, bloomRad: 0.54, bloomThr: 1.16, streakStr: 0.30, subTier: 'high', spec: '全细节 · 丁达尔光束与变形眩光全开 · 60 帧稳定优先' },
+    high: { label: '高画质', maxDpr: DPR_CAPS[perfProfile].high, pixelBudget: PIXEL_BUDGETS[perfProfile].high, msaa: MSAA_SAMPLES[perfProfile].high, streaks: true, rays: true, bloomStr: 0.36, bloomRad: 0.52, bloomThr: 1.18, streakStr: 0.28, subTier: 'high', spec: '全细节 · 电影级泛光与光束 · 60 帧稳定' },
+    medium: { label: '均衡流畅', maxDpr: DPR_CAPS[perfProfile].medium, pixelBudget: PIXEL_BUDGETS[perfProfile].medium, msaa: MSAA_SAMPLES[perfProfile].medium, streaks: true, rays: false, bloomStr: 0.30, bloomRad: 0.44, bloomThr: 1.20, streakStr: 0.20, subTier: 'medium', spec: 'FXAA · 稳定 60 帧优先 · 保留电影泛光' },
+    low: { label: '极速节能', maxDpr: DPR_CAPS[perfProfile].low, pixelBudget: PIXEL_BUDGETS[perfProfile].low, msaa: MSAA_SAMPLES[perfProfile].low, streaks: false, rays: false, bloomStr: 0.24, bloomRad: 0.36, bloomThr: 1.24, streakStr: 0.0, subTier: 'low', spec: 'FXAA · 低像素预算快速渲染 · 轻量化粒子与装饰' },
   };
   const QUALITY_ORDER = ['ultra', 'high', 'medium', 'low'];
   const qualityPill = document.getElementById('quality-pill');
   const qualityPillTier = document.getElementById('quality-pill-tier');
   const qualityPillFps = document.getElementById('quality-pill-fps');
 
+  // 点光源预算：每个 MeshStandard/Physical 片元都要循环所有点光源。
+  // Mac 原生 Metal 路径下，11 个点光源足以把 1440p 从 60 帧拖到 20 帧；
+  // 因此默认只保留“树芯 + 树内暖灯 + 列车/许愿亭”5 盏，烟花/魔法/展台改由自发光+泛光贴片表达。
+  const scenePointLights = [];
+  scene.traverse((object) => { if (object.isPointLight) scenePointLights.push(object); });
+  // 所有画质档统一只用 3 盏核心点光源：避免切换画质/进入探索时改变灯光数量，
+  // 从而触发全场景 Shader 重编译造成“运行中卡顿”。装饰灯由自发光与泛光表达。
+  const LIGHT_ROLES = {
+    ultra: { core: true, landmark: false, optional: false, fx: false, explore: false },
+    high: { core: true, landmark: false, optional: false, fx: false, explore: false },
+    medium: { core: true, landmark: false, optional: false, fx: false, explore: false },
+    low: { core: true, landmark: false, optional: false, fx: false, explore: false },
+  };
+  function applyLightBudget(tier) {
+    const budget = LIGHT_ROLES[tier] || LIGHT_ROLES.high;
+    const exploring = openWorld.isExploreActive?.() === true;
+    for (const light of scenePointLights) {
+      const role = light.userData.perf || 'optional';
+      light.visible = role === 'explore' ? (budget.explore && exploring) : budget[role] === true;
+    }
+  }
+
+  // 动态分辨率：在降档之前先在 0.72~1.0 之间平滑调节像素预算，画面不会突然“跳档”。
+  let dynResScale = 1;
+  let fastResStreak = 0;
+  const DYN_RES_MIN = 0.66;
+  const SPELL_RES_FLOOR = 1.0;
+  let spellSharpOn = false;
+  const LETTER_RES = 0.34;
+  let letterResScale = document.body.classList.contains('letter-open') ? LETTER_RES : 1;
+  setLetterBackdropMode = (on) => {
+    const next = on ? LETTER_RES : 1;
+    if (next === letterResScale) return;
+    letterResScale = next;
+    applyRenderResolution(QUALITY_PRESETS[qualityTier] || QUALITY_PRESETS.ultra);
+  };
+  function resolveRenderRatio(preset) {
+    const width = Math.max(1, window.innerWidth);
+    const height = Math.max(1, window.innerHeight);
+    const nativeDpr = Math.max(1, window.devicePixelRatio || 1);
+    const budgetRatio = Math.sqrt(preset.pixelBudget / (width * height)) * dynResScale;
+    // Behind the opening letter the scene is only a soft backdrop: render it at a fraction of the
+    // resolution. The bilinear upscale reads as a dreamy depth-of-field blur and costs almost nothing.
+    const ratio = Math.min(nativeDpr, preset.maxDpr, budgetRatio) * letterResScale;
+    // 极小的下限防止超宽屏/5K 下分辨率掉到不可读；正常窗口不会触发。
+    return Math.max(0.35, Math.min(ratio, preset.maxDpr));
+  }
+
+  function applyRenderResolution(preset) {
+    const ratio = resolveRenderRatio(preset);
+    state.pixelRatio = ratio;
+    renderer.setPixelRatio(ratio);
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    composer.setPixelRatio(ratio);
+    composer.setSize(window.innerWidth, window.innerHeight);
+    updateFXAAResolution(ratio);
+    // when dynamic resolution trims pixels, add a little more CAS so edges and text stay crisp
+    {
+      const base = (preset.msaa || 0) === 0 ? 0.52 : 0.2;
+      filmFinish.uniforms.uSharpness.value = base + (1 - dynResScale) * 0.6;
+    }
+    return ratio;
+  }
+
   function applyQuality(tier, notify = false) {
     const preset = QUALITY_PRESETS[tier] || QUALITY_PRESETS.high;
     qualityTier = tier in QUALITY_PRESETS ? tier : 'high';
-    const ratio = Math.min(devicePixelRatio, preset.maxDpr);
-    state.pixelRatio = ratio;
-    renderer.setPixelRatio(ratio);
-    composer.setPixelRatio(ratio);
+    if (notify) dynResScale = 1;
+    applyRenderResolution(preset);
     scenePass.setSamples(preset.msaa);
     fxaa.enabled = preset.msaa === 0;
+    // 轻度 CAS 锐化始终开启：MSAA 下恢复微对比，FXAA 下抵消抗锯齿带来的发虚
+    filmFinish.uniforms.uSharpness.value = (preset.msaa === 0 ? 0.52 : 0.2) + (1 - dynResScale) * 0.6;
     lens.enableStreaks = preset.streaks;
     lens.enableRays = preset.rays;
     lens.compositeUniforms.uStreakStrength.value = preset.streakStr;
-    updateFXAAResolution(ratio);
+    streakBaseStrength = preset.streakStr;
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.needsUpdate = true;
+    const shadowSize = qualityTier === 'ultra' || qualityTier === 'high' ? 2048 : 1024;
+    if (moonKey.shadow.mapSize.x !== shadowSize) {
+      moonKey.shadow.mapSize.set(shadowSize, shadowSize);
+      moonKey.shadow.map?.dispose();
+      moonKey.shadow.map = null;
+      // 只有阴影贴图尺寸真正变化时才重绘阴影；切换高画质/超清不触发整帧阴影 Pass，避免卡顿
+      renderer.shadowMap.needsUpdate = true;
+    }
     bloom.enabled = true;
     bloom.strength = preset.bloomStr;
+    bloomBaseStrength = preset.bloomStr;
     bloom.radius = preset.bloomRad;
     bloom.threshold = preset.bloomThr;
+    bloomBaseThreshold = preset.bloomThr;
+    applyLightBudget(qualityTier);
     tree.setQuality(preset.subTier);
     environment.setQuality(preset.subTier);
+    festival.setQuality(preset.subTier);
+    sleighRide.setQuality(preset.subTier);
     fireworks.setQuality(preset.subTier);
+    skyMountainDecor.setQuality(preset.subTier);
     details.setQuality(preset.subTier);
     magicShow.setQuality(preset.subTier);
     photoWall.setQuality(preset.subTier);
@@ -1704,7 +2026,7 @@ function init() {
   }
   document.getElementById('quality-select').addEventListener('change', (event) => {
     qualityMode = event.target.value;
-    applyQuality(qualityMode === 'auto' ? 'high' : qualityMode, true);
+    applyQuality(qualityMode === 'auto' ? 'ultra' : qualityMode, true);
   });
   qualityPill?.addEventListener('click', () => {
     const nextIdx = (QUALITY_ORDER.indexOf(qualityTier) + 1) % QUALITY_ORDER.length;
@@ -1714,7 +2036,9 @@ function init() {
     if (sel) sel.value = nextTier;
     applyQuality(nextTier, true);
   });
-  if (qualityPillTier) qualityPillTier.textContent = QUALITY_PRESETS.high.label;
+  // 初始档位：Apple Silicon 从 high（像素预算已限制到约 1.55M）起步；旧 Mac 从 medium 起步。
+  // 默认“电影超清”。动态分辨率（0.6~1.0）会先吸收掉帧，只有仍然明显掉帧时才自动降档。
+  applyQuality(isLowPowerMac ? 'high' : 'ultra', false);
 
   // ========== GTA 开放世界探索、装备轮盘、战斗与地标互动系统 ==========
   const exploreToggle = document.getElementById('explore-toggle');
@@ -1813,6 +2137,7 @@ function init() {
       if (document.pointerLockElement === renderer.domElement) document.exitPointerLock?.();
     }
     openWorld.setExploreActive(enabled, camera);
+    applyLightBudget(qualityTier);
     document.body.classList.toggle('explore-mode', enabled);
     exploreToggle?.classList.toggle('active', enabled);
     exploreToggle?.setAttribute('aria-pressed', String(enabled));
@@ -1831,6 +2156,532 @@ function init() {
       sceneState.textContent = '奇境全景 · 电影视角';
     }
   }
+
+  // ---------------- 圣诞树换装（自动轮换） ----------------
+  const TREE_THEME_ORDER = ['classic', 'ice', 'gold', 'sakura', 'aurora'];
+  const treeThemeAutoEl = document.getElementById('tree-theme-auto');
+  let treeThemeAuto = true;
+  let nextTreeThemeAt = 0;
+  function setTreeTheme(name, notify = true) {
+    if (!tree.themes[name]) return;
+    tree.setTheme(name);
+    document.querySelectorAll('[data-tree-theme]').forEach((b) => b.classList.toggle('active', b.dataset.treeTheme === name));
+    const theme = tree.themes[name];
+    const n = 7;
+    for (let k = 0; k < n; k += 1) {
+      const a = (k / n) * Math.PI * 2 + simT * 0.3;
+      fireworks.burstAt(simT + k * 0.12, new THREE.Vector3(Math.cos(a) * 7.5, 13 + (k % 2) * 2.2, Math.sin(a) * 7.5), k % 2 ? theme.bulb : theme.tint, 0.5);
+    }
+    state.pulse = Math.max(state.pulse, 0.9);
+    if (notify) {
+      if (sleighRide.isActive()) sleighShout(`圣诞树换装 · ${theme.label}`);
+      else showToast(`圣诞树换装 · ${theme.label}`, '整棵树的针叶、灯串与挂饰正在重新着色。', 2800);
+      audio.play('star');
+    }
+  }
+  document.querySelectorAll('[data-tree-theme]').forEach((b) => b.addEventListener('click', () => {
+    setTreeTheme(b.dataset.treeTheme);
+    nextTreeThemeAt = simT + 45;
+  }));
+  treeThemeAutoEl?.addEventListener('change', () => {
+    treeThemeAuto = treeThemeAutoEl.checked;
+    nextTreeThemeAt = simT + 12;
+  });
+  // ---------------- 圣诞树形态秀（自动轮播：星河 / 爱心 / 双螺旋 / 派对） ----------------
+  const TREE_SHOW = [
+    { form: 'tree', scatter: 0, hold: 14, label: '璀璨圣诞树' },
+    { form: 'galaxy', scatter: 1, hold: 10, label: '三臂旋转星河' },
+    { form: 'tree', scatter: 0, hold: 12, label: '万星重聚圣诞树' },
+    { form: 'heart', scatter: 1, hold: 10, label: '星光 3D 爱心' },
+    { form: 'tree', scatter: 0, hold: 12, label: '璀璨圣诞树' },
+    { form: 'helix', scatter: 1, hold: 10, label: '极光双螺旋' },
+    { form: 'tree', scatter: 0, hold: 12, label: '璀璨圣诞树' },
+    { form: 'party', scatter: 0, hold: 10, label: '霓虹派对树' },
+  ];
+  let treeShowIdx = 0;
+  let treeShowNext = 0;
+  function updateTreeShow(t) {
+    if (!letterDismissed || grandShowActive) return;
+    if (sleighRide.getTour()) { treeShowNext = Math.max(treeShowNext, t + 6); return; } // the sleigh tour directs the tree itself
+    if (!treeShowNext) { treeShowNext = t + TREE_SHOW[0].hold; return; }
+    if (t < treeShowNext) return;
+    if (t < treeShowHoldUntil) { treeShowNext = treeShowHoldUntil; return; }
+    treeShowIdx = (treeShowIdx + 1) % TREE_SHOW.length;
+    const step = TREE_SHOW[treeShowIdx];
+    treeShowNext = t + step.hold;
+    state.scatterTarget = step.scatter;
+    tree.setFormation(step.form);
+    state.pulse = Math.max(state.pulse, 0.7);
+    if (step.form === 'party') { landmarks.triggerParty(); expansion.trigger('carousel'); }
+    if (step.form !== 'tree') {
+      if (sleighRide.isActive()) sleighShout(`圣诞树变身 · ${step.label}`);
+      else sceneState.textContent = `圣诞树变身 · ${step.label}`;
+      audio.play(step.form === 'galaxy' ? 'scatter' : 'star');
+    } else if (!sleighRide.isActive()) {
+      sceneState.textContent = `形态归位 · ${step.label}`;
+    }
+  }
+
+  // ---------------- 五行天降 · 手势彩蛋（握拳画圈 → 张开五指） ----------------
+  const spellFx = (() => {
+    const wrap = document.createElement('div');
+    wrap.id = 'spell-fx';
+    wrap.innerHTML = `
+      <div class="spell-vignette"></div>
+      <div class="spell-flash"></div>
+      <div class="spell-card"><i class="spell-slash"></i>
+        <small>— 圣诞秘术 · 终极奥义 —</small>
+        <strong><span>五</span><span>行</span><b>·</b><span>天</span><span>降</span></strong>
+        <em>FIVE ELEMENTS · HEAVEN'S CHRISTMAS</em>
+        <div class="spell-runes"><span style="--c:#ff5a48">火</span><span style="--c:#ffb64a">土</span><span style="--c:#ffe48a">金</span><span style="--c:#5cc8ff">水</span><span style="--c:#6dff9e">木</span></div>
+      </div>
+      <div class="spell-charge"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44"/><circle class="spell-charge-arc" cx="50" cy="50" r="44"/></svg><span>画圈蓄力</span></div>`;
+    document.body.appendChild(wrap);
+    return {
+      wrap,
+      card: wrap.querySelector('.spell-card'),
+      flash: wrap.querySelector('.spell-flash'),
+      charge: wrap.querySelector('.spell-charge'),
+      arc: wrap.querySelector('.spell-charge-arc'),
+      label: wrap.querySelector('.spell-charge span'),
+    };
+  })();
+  let spellChargeTimer = 0;
+  let spellArmedUntil = 0;
+  function showSpellCharge(progress, armed = false) {
+    spellFx.charge.classList.add('show');
+    spellFx.charge.classList.toggle('armed', armed);
+    spellFx.arc.style.strokeDashoffset = String(276.5 * (1 - Math.min(1, progress)));
+    const turns = Math.min(2, progress * 2);
+    spellFx.label.textContent = armed ? '张开五指 · 释放！' : `握拳画圈 ${turns.toFixed(1)} / 2 圈`;
+    spellFx.charge.style.setProperty('--charge', String(Math.min(1, progress)));
+    clearTimeout(spellChargeTimer);
+    spellChargeTimer = setTimeout(() => spellFx.charge.classList.remove('show', 'armed'), armed ? 2600 : 900);
+  }
+  const spellCamPos = new THREE.Vector3();
+  const spellCamLook = new THREE.Vector3();
+  const spellLookTmp = new THREE.Vector3();
+  let spellCamInit = false;
+  const spellCamVel = new THREE.Vector3();
+  let spellFov = 60;
+  let spellRoll = 0;
+  function applySpellCamera(t, dt) {
+    const shot = spell.getShot(t);
+    if (!shot) return;
+    if (!spellCamInit) {
+      spellCamPos.copy(camera.position);
+      camera.getWorldDirection(spellLookTmp);
+      spellCamLook.copy(camera.position).addScaledVector(spellLookTmp, 30);
+      spellCamVel.set(0, 0, 0);
+      spellFov = camera.fov;
+      spellCamInit = true;
+    }
+    // critically-damped follow: smooth glide between shots, no snapping
+    const k = 1 - Math.exp(-1.9 * dt);
+    spellCamVel.lerp(spellLookTmp.copy(shot.pos).sub(spellCamPos).multiplyScalar(1.9), 1 - Math.exp(-4 * dt));
+    spellCamPos.addScaledVector(spellCamVel, dt);
+    spellCamLook.lerp(shot.target, k * 1.2);
+    const sh = spell.getShake() * state.motionScale;
+    camera.position.copy(spellCamPos);
+    // layered low-frequency shake (no high-frequency jitter that reads as stutter)
+    const nx = Math.sin(t * 17.3) * 0.55 + Math.sin(t * 29.1 + 1.7) * 0.3 + Math.sin(t * 7.9 + 0.4) * 0.15;
+    const ny = Math.sin(t * 19.7 + 2.1) * 0.5 + Math.sin(t * 31.3 + 0.6) * 0.3 + Math.sin(t * 9.1 + 1.9) * 0.2;
+    camera.position.x += nx * 0.45 * sh;
+    camera.position.y += ny * 0.38 * sh;
+    camera.up.set(0, 1, 0);
+    camera.lookAt(spellCamLook);
+    spellRoll = damp(spellRoll, (shot.roll || 0) * state.motionScale, 2.2, dt);
+    camera.rotateZ(spellRoll);
+    camera.rotateZ((Math.sin(t * 13.7) * 0.6 + Math.sin(t * 23.3) * 0.4) * 0.014 * sh);
+    spellFov = damp(spellFov, shot.fov, 3, dt);
+    camera.fov = spellFov + shot.punch * state.motionScale;
+    camera.updateProjectionMatrix();
+    controls.target.copy(spellCamLook);
+  }
+  function castSpell(fromGesture = false) {
+    if (spell.isActive() || document.body.classList.contains('letter-open')) return;
+    if (sleighRide.isActive()) setSleighRide(false);
+    if (openWorld.isExploreActive()) setExploreMode(false);
+    setSettings(false);
+    setMagicDock(false);
+    if (activeCameraView === 'heartwall' || activeCameraView === 'photos') setCameraView('panorama');
+    cameraTransition = null;
+    controls.enabled = false;
+    controls.autoRotate = false;
+    spellCamInit = false;
+    spellRoll = 0;
+    treeShowHoldUntil = simT + 18;
+    spell.cast(simT);
+    state.pulse = Math.max(state.pulse, 0.6);
+    tree.setFormation('tree');
+    state.scatterTarget = 0;
+    document.body.classList.remove('spell-ui-return');
+    document.body.classList.add('spell-active');
+    festival.setSkyTextSuppressed(true);
+    spellFx.card.classList.remove('show');
+    void spellFx.card.offsetWidth;
+    spellFx.card.classList.add('show');
+    spellFx.charge.classList.remove('show', 'armed');
+    sceneState.textContent = `${spell.mode.name} · 圣诞秘术发动`;
+    audio.play('whoosh');
+    audio.play('scatter');
+    if (fromGesture) gestureCastCount += 1;
+  }
+  let gestureCastCount = 0;
+  const spellFxCenter = new THREE.Vector2();
+  const spellImpactPoint = new THREE.Vector3(0, 12.2, 0);
+  const modeFocusUv = new THREE.Vector2();
+  const modeWaveUv = new THREE.Vector2();
+  const modeTextUv = new THREE.Vector2();
+  function applySpellModeScreen() {
+    const ms = spell.getModeScreen ? spell.getModeScreen() : null;
+    if (!ms || ms.k <= 0.001) { spellScreen.enabled = false; return; }
+    const u = spellScreen.uniforms;
+    spellScreen.enabled = true;
+    const m = state.motionScale < 0.5 ? 0.5 : 1;
+    u.uKind.value = ms.kind;
+    u.uT.value = performance.now() / 1000;
+    u.uK.value = ms.k;
+    u.uTi.value = ms.ti || 0;
+    { const ti = ms.ti || 0; u.uTextK.value = ti > 0 ? Math.min(1, Math.max(0, (ti - 1.0) / 1.0)) * (1 - Math.min(1, Math.max(0, (ti - 6.6) / 1.4))) : 0; }
+    if (u.uTextK.value > 0 && spell.getTextAnchor) { projectLight(spell.getTextAnchor(), camera, modeTextUv); u.uTextC.value.copy(modeTextUv); }
+    u.uEntry.value = m < 1 ? 1 : ms.entry;
+    u.uCharge.value = ms.charge * m;
+    u.uWave.value = ms.wave;
+    u.uGrade.value = ms.grade;
+    u.uFocusVis.value = projectLight(ms.focus, camera, modeFocusUv);
+    u.uFocus.value.copy(modeFocusUv);
+    projectLight(spellImpactPoint, camera, modeWaveUv);
+    u.uWaveC.value.copy(modeWaveUv);
+    const dist = Math.max(1, camera.position.distanceTo(ms.focus));
+    u.uLensR.value = ms.lensR / (2 * dist * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
+  }
+  function applySpellScreenFx() {
+    applySpellModeScreen();
+    const u = filmFinish.uniforms;
+    const fx = spell.isActive() ? spell.getScreenFx() : null;
+    if (!fx || !fx.on) {
+      if (u.uFx.value !== 0) u.uFx.value = 0;
+      return;
+    }
+    const m = state.motionScale < 0.5 ? 0.35 : 1; // reduced-motion users get a gentler version
+    projectLight(spellImpactPoint, camera, spellFxCenter);
+    u.uFx.value = 1;
+    u.uFxCenter.value.copy(spellFxCenter);
+    u.uShockR.value = fx.shockR;
+    u.uShockAmp.value = fx.shockAmp * m;
+    u.uZoomBlur.value = fx.zoomBlur * m;
+    u.uFxAberr.value = fx.aberr * m;
+    u.uDesat.value = fx.desat;
+    u.uFlash.value = fx.flash * m;
+    u.uInvert.value = fx.invert * m;
+    u.uSpeedLines.value = fx.speedLines * m;
+  }
+  let okPhotoArmed = false;
+  let SPELL_FW = spell.getPalette();
+  let lastStrikeSound = -1;
+  // ---- 秘术卷轴: pick which ultimate the fist-circle gesture (and X) unleashes
+  function applySpellModeUi() {
+    const M = spell.mode;
+    const card = spellFx.card;
+    card.querySelector('strong').innerHTML = `<span>${M.title[0]}</span><span>${M.title[1]}</span><b>·</b><span>${M.title[2]}</span><span>${M.title[3]}</span>`;
+    card.querySelector('em').textContent = M.en;
+    card.querySelector('.spell-runes').innerHTML = M.elements.map((e) => `<span style="--c:${e.color}">${e.ch}</span>`).join('');
+    document.querySelectorAll('[data-spell-mode]').forEach((b) => {
+      const on = b.dataset.spellMode === M.id;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
+    const desc = document.getElementById('spell-mode-desc');
+    if (desc) desc.innerHTML = `<b>${M.name}</b> · ${M.desc}`;
+  }
+  // pre-compile the selected ultimate while the user is still in the menu — the cast itself then never stutters
+  function warmSpell() {
+    const run = () => { try { spell.warmup?.(renderer, camera, scene); } catch (e) { console.warn('spell warmup', e); } };
+    if ('requestIdleCallback' in window) requestIdleCallback(run, { timeout: 600 }); else setTimeout(run, 60);
+  }
+  function setSpellMode(id) {
+    const M = getSpellMode(id);
+    if (spell.isActive()) { sceneState.textContent = '秘术施放中 · 结束后再切换'; return false; }
+    if (M.id === spell.mode.id) return true;
+    const old = spell;
+    spell = createFiveElementsSpell(scene, { mode: M.id });
+    old.dispose();
+    spell.setPhotos(gallery.getItems(), { anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) });
+    warmSpell();
+    SPELL_FW = spell.getPalette();
+    spellModeId = M.id;
+    try { localStorage.setItem('xmas-spell-mode', M.id); } catch { /* private mode */ }
+    if (window.__xmas) window.__xmas.spell = spell;
+    applySpellModeUi();
+    return true;
+  }
+  (() => {
+    const box = document.getElementById('spell-mode-chips');
+    if (!box) return;
+    box.innerHTML = SPELL_MODES.map((m, i) => {
+      const [a, b, c] = [m.elements[0].color, m.elements[2].color, m.elements[4].color];
+      return `<button type="button" data-spell-mode="${m.id}" aria-pressed="false" style="--s1:${a};--s2:${b};--s3:${c}">
+        <i aria-hidden="true"></i><span><b>${m.name}</b><small>${i + 1 === 1 ? '经典' : m.en.split(' · ')[0]}</small></span></button>`;
+    }).join('');
+    box.querySelectorAll('[data-spell-mode]').forEach((b) => b.addEventListener('click', () => {
+      if (setSpellMode(b.dataset.spellMode)) audio.play('star');
+    }));
+    document.getElementById('spell-cast-btn')?.addEventListener('click', () => castSpell());
+    applySpellModeUi();
+  })();
+  function handleSpellEvents(events, t) {
+    if (!events || !events.length) return;
+    for (const ev of events) {
+      if (ev === 'circle') {
+        audio.play('star');
+        environment.trigger('finale', t);
+      } else if (ev === 'charge') {
+        audio.play('gather');
+        state.pulse = 1;
+      } else if (ev === 'impact') {
+        audio.play('firework');
+        audio.play('firework');
+        spellFx.flash.classList.remove('go');
+        void spellFx.flash.offsetWidth;
+        spellFx.flash.classList.add('go');
+        state.pulse = 1;
+        tree.setFormation('party');
+        landmarks.triggerParty();
+        expansion.trigger('ferris');
+        expansion.trigger('carousel');
+        grandArch.triggerPalace();
+        // a crown of five-element blooms all around the tree
+        for (let k = 0; k < 10; k += 1) {
+          const a = (k / 10) * Math.PI * 2;
+          const r = 15 + (k % 2) * 6;
+          fireworks.burstAt(t + 0.15 + k * 0.08, new THREE.Vector3(Math.cos(a) * r, 13 + (k % 3) * 3.5, Math.sin(a) * r), SPELL_FW[k % 5], 0.95, [0, 1, 6, 7, 10][k % 5]);
+        }
+        // the shockwave rolls out across the whole valley: a wave of blooms races round the horizon
+        for (let k = 0; k < 10; k += 1) {
+          const side = k % 2 ? 1 : -1;
+          const step = Math.floor(k / 2);
+          const ang = Math.PI * 0.5 + side * (0.35 + step * 0.42); // starts behind the tree, wraps toward the camera
+          const r = 58 + (k % 3) * 9;
+          fireworks.burstAt(t + 0.55 + step * 0.16, new THREE.Vector3(Math.cos(ang) * r, 22 + (k % 4) * 5, -Math.abs(Math.sin(ang)) * r * 0.9), SPELL_FW[k % 5], 1.0, k % 3 === 0 ? 1 : null);
+        }
+        environment.trigger('finale', t);
+        state.moonPulse = 1;
+      } else if (ev === 'text') {
+        audio.play('bells');
+        sceneState.textContent = `${spell.mode.text[0]} · ${spell.mode.text[1].replace(/ /g, '')}`;
+        tree.setFormation('tree');
+        const a = spell.getTextAnchor();
+        const fw = [[-19, 8, 4], [19, 8, 4], [-11, 12, 9], [11, 12, 9]];
+        // signature ultimates keep the air behind the words clear: their blooms open wide and high, framing the text
+        const sigMode = spell.mode.id !== 'five';
+        if (sigMode) {
+          // signature ultimates: the blooms open far out on both flanks, never behind the words
+          [[-1, 0], [1, 0], [-1, 1], [1, 1]].forEach(([sd, row], k) => fireworks.burstAt(t + 0.5 + k * 0.35, new THREE.Vector3(a.x + sd * (52 + row * 10), a.y + 2 + row * 9, a.z - 24), SPELL_FW[(k * 2) % 5], 0.5, 4 + row * 4));
+        } else fw.forEach(([x, y, ty], k) => fireworks.burstAt(t + 0.5 + k * 0.35, new THREE.Vector3(a.x + x * 1.25, a.y + y + 4, a.z - 12), SPELL_FW[(k * 2) % 5], 0.6, ty));
+      } else if (ev === 'finale') {
+        if (spell.mode.id === 'five') fireworks.spectacle(t);   // signature ultimates have their own finale — keep the words clear
+        audio.play('firework');
+        const a = spell.getTextAnchor();
+        if (spell.mode.id === 'five') [[-24, 3, 9], [24, 3, 9], [0, 15, 4]].forEach(([x, y, ty], k) => fireworks.burstAt(t + 0.6 + k * 0.3, new THREE.Vector3(a.x + x, a.y + y, a.z - 10), [0x6dff9e, 0xcfefff, 0xff82b4][k], 1.0, ty));
+      } else if (ev === 'meteors') {
+        // a meteor shower streaks over the valley while the words shine
+        state.meteorStart = t;
+        details.triggerWish?.(t);
+      } else if (ev === 'runes') {
+        audio.play('star');
+        state.pulse = 1;
+      } else if (ev.startsWith('dragon')) {
+        const i = Number(ev.slice(6));
+        const p = spell.getDragonEnd(i);
+        fireworks.burstAt(t, p, SPELL_FW[i], 1.0, [6, 7, 10, 0, 1][i]);
+        if (i === 0 || i === 4) audio.play('firework');
+      } else if (ev === 'seal') {
+        // the circle is sealed inside the star: one last golden bloom and a heartbeat through the tree
+        const star = new THREE.Vector3(0, 13.2, 0);
+        fireworks.burstAt(t, star, 0xffe2a0, 1.1, 1);
+        fireworks.burstAt(t + 0.25, star.clone().add(new THREE.Vector3(0, 3, 0)), 0xff82b4, 0.8, 6);
+        audio.play('bells');
+        state.pulse = 1;
+        state.moonPulse = 1;
+      } else if (ev === 'strike') {
+        // a meteor hits the snow
+        if (t - lastStrikeSound > 0.18) { audio.play('firework'); lastStrikeSound = t; }
+      } else if (ev === 'end') {
+        endSpell();
+      }
+    }
+  }
+  let spellUiReturnTimer = 0;
+  function endSpell() {
+    // the page UI fades back only now, after the ultimate has completely finished
+    document.body.classList.add('spell-ui-return');
+    document.body.classList.remove('spell-active');
+    clearTimeout(spellUiReturnTimer);
+    spellUiReturnTimer = setTimeout(() => document.body.classList.remove('spell-ui-return'), 900);
+    festival.setSkyTextSuppressed(false);
+    spellFx.card.classList.remove('show');
+    controls.enabled = true;
+    spellCamInit = false;
+    setCameraView('panorama');
+    sceneState.textContent = '奇境全景 · 电影视角';
+  }
+
+  // ---------------- 星树之旅：雪橇绕树飞行时，圣诞树 / 照片爱心墙 / 礼花按航程依次上演 ----------------
+  // s = revolutions flown around the tree (loop 1: s 0–1 low & wide, loop 2: s 1–2 a little higher,
+  // s 2–4 the widening spiral into the sky, s 4–5 the glide home).
+  const TOUR_STEPS = [
+    { at: 0.0, form: 'tree', scatter: 0, wall: false },
+    { at: 0.05, form: 'heart', scatter: 1, wall: true, title: '3D 照片玫瑰金爱心墙', sub: '我们的照片围成一颗心，正在为你跳动', fw: 'heart' },
+    { at: 0.36, form: 'galaxy', scatter: 1, wall: false, title: '圣诞树变身 · 三臂旋转星河', sub: '万颗星光从树上散开，绕着你旋转' },
+    { at: 0.6, form: 'helix', scatter: 1, wall: false, title: '圣诞树变身 · 极光双螺旋', sub: '' },
+    { at: 0.82, form: 'party', scatter: 0, wall: false, title: '圣诞树变身 · 霓虹派对树', sub: '旋转木马和小镇一起亮起来', party: true },
+    { at: 1.0, form: 'heart', scatter: 1, wall: true, title: '再看一眼 · 照片爱心墙', sub: '从高一点的地方看，整颗心都在发光', fw: 'heart' },
+    { at: 1.42, form: 'tree', scatter: 0, wall: false, title: '万星重聚 · 璀璨圣诞树', sub: '抬头——要飞向礼花盛开的夜空了' },
+    { at: 1.95, title: '星环升空', sub: '一圈比一圈更高，礼花在身边绽放', fw: 'sky' },
+    { at: 3.3, form: 'party', scatter: 0, title: '夜空之巅 · 礼花盛典', sub: '整个圣诞奇境就在你脚下', fw: 'crown', party: true },
+    { at: 3.75, form: 'tree', scatter: 0, title: '缓缓滑翔回家', sub: '圣诞树在下面等你' },
+  ];
+  let tourStep = -1;
+  const TOUR_FW = [0xff7eb6, 0xffd478, 0x84ebff, 0x6ef5c4, 0xffa8d4, 0xc9a2ff];
+  function updateSleighTour() {
+    const tour = sleighRide.getTour();
+    if (!tour) {
+      if (tourStep !== -1) { tourStep = -1; photoWall.setHeartWallMode(false); }
+      return;
+    }
+    let idx = 0;
+    for (let i = 0; i < TOUR_STEPS.length; i += 1) if (tour.s >= TOUR_STEPS[i].at) idx = i;
+    if (idx === tourStep) return;
+    // a jump backwards means a new lap
+    tourStep = idx;
+    const step = TOUR_STEPS[idx];
+    if (step.form) {
+      tree.setFormation(step.form);
+      state.scatterTarget = step.scatter;
+      state.gathering = step.form === 'tree';
+    }
+    if (step.wall !== undefined) photoWall.setHeartWallMode(step.wall);
+    state.pulse = Math.max(state.pulse, step.wall ? 0.85 : 0.7);
+    if (step.party) { landmarks.triggerParty(); expansion.trigger('carousel'); expansion.trigger('ferris'); }
+    if (step.fw === 'heart') {
+      // two blooms flanking the heart wall, low enough to sit in the same frame
+      fireworks.burstAt(simT + 0.6, new THREE.Vector3(-8, 12.5, 5), 0xff82b4, 0.75, 4);
+      fireworks.burstAt(simT + 0.9, new THREE.Vector3(8, 12.5, 5), 0xffd77e, 0.75, 4);
+      audio.play('firework');
+    } else if (step.fw === 'sky') {
+      environment.trigger('finale', simT);
+    } else if (step.fw === 'crown') {
+      // a crown of blooms all around the top of the spiral
+      const p = tour.pos;
+      const r = Math.hypot(p.x, p.z) * 0.8;
+      for (let k = 0; k < 8; k += 1) {
+        const a = (k / 8) * Math.PI * 2;
+        const crownTypes = [9, 8, 4, 6, 2, 10, 11, 7];
+        fireworks.burstAt(simT + k * 0.35, new THREE.Vector3(Math.cos(a) * r, p.y + 6 + (k % 3) * 3, Math.sin(a) * r), TOUR_FW[k % TOUR_FW.length], 1.0, crownTypes[k]);
+      }
+      environment.trigger('finale', simT);
+      audio.play('firework');
+    }
+    if (step.title) {
+      sleighShout(step.title, step.sub);
+      if (step.form && step.form !== 'tree') audio.play(step.form === 'galaxy' ? 'scatter' : 'star');
+    }
+  }
+
+  function updateTreeThemeCycle(t) {
+    if (!treeThemeAuto || !letterDismissed) return;
+    if (!nextTreeThemeAt) { nextTreeThemeAt = t + 28; return; }
+    if (t < nextTreeThemeAt) return;
+    nextTreeThemeAt = t + 30;
+    const i = TREE_THEME_ORDER.indexOf(tree.getTheme());
+    setTreeTheme(TREE_THEME_ORDER[(i + 1) % TREE_THEME_ORDER.length]);
+  }
+
+  // ---------------- 圣诞雪橇 · 环游夜空 ----------------
+  const sleighHud = document.getElementById('sleigh-hud');
+  const sleighVignette = document.getElementById('sleigh-vignette');
+  const sleighBanner = document.getElementById('sleigh-banner');
+  const sleighToggle = document.getElementById('sleigh-toggle');
+  const sleighEls = {
+    speed: document.getElementById('sleigh-speed'),
+    alt: document.getElementById('sleigh-alt'),
+    rings: document.getElementById('sleigh-rings'),
+    gifts: document.getElementById('sleigh-gifts'),
+    view: document.getElementById('sleigh-view'),
+  };
+  const SLEIGH_VIEWS = ['座位视角', '追随视角', '侧拍镜头', '环绕镜头'];
+  let sleighHudAcc = 0;
+  let sleighBellAt = 0;
+  let sleighBannerTimer = 0;
+  function sleighShout(text, sub = '') {
+    if (!sleighBanner) return;
+    sleighBanner.innerHTML = `<strong>${text}</strong>${sub ? `<small>${sub}</small>` : ''}`;
+    sleighBanner.classList.remove('show');
+    void sleighBanner.offsetWidth;
+    sleighBanner.classList.add('show');
+    clearTimeout(sleighBannerTimer);
+    sleighBannerTimer = setTimeout(() => sleighBanner.classList.remove('show'), 2200);
+  }
+  function updateSleighHud(dt) {
+    const st = sleighRide.getStats();
+    if (sleighVignette) sleighVignette.style.setProperty('--boost', st.boost.toFixed(3));
+    sleighHudAcc += dt;
+    if (simT - sleighBellAt > 5.5) {
+      sleighBellAt = simT;
+      audio.play('bells');
+    }
+    if (sleighHudAcc < 0.12) return;
+    sleighHudAcc = 0;
+    sleighEls.speed.textContent = String(Math.round(st.speed * 3.6 * 6));
+    sleighEls.alt.textContent = String(Math.round(st.altitude * 8));
+    sleighEls.rings.textContent = `${st.rings}/${st.ringTotal}`;
+    sleighEls.gifts.textContent = String(st.gifts);
+  }
+  function setSleighRide(enabled) {
+    if (enabled === sleighRide.isActive()) return;
+    if (enabled) {
+      if (document.body.classList.contains('letter-open')) return;
+      if (openWorld.isExploreActive()) setExploreMode(false);
+      setSettings(false);
+      setWishModal(false);
+      setMagicDock(false);
+      if (!document.getElementById('gallery').hidden) document.getElementById('gallery').hidden = true;
+      introFinished = true;
+      cameraTransition = null;
+      controls.enabled = false;
+      controls.autoRotate = false;
+      sleighRide.start(camera);
+      const routeEl = document.getElementById('sleigh-route');
+      if (routeEl) routeEl.textContent = sleighRide.getRoute().label;
+      sleighBellAt = simT;
+      audio.play('bells');
+      audio.play('whoosh');
+      sceneState.textContent = '圣诞雪橇 · 环游夜空';
+      sleighShout('驯鹿们，出发！', sleighRide.getRoute().name === 'orbit' ? '先绕着圣诞树看它变身，再一圈圈飞向礼花夜空' : '坐稳啦 · 穿过星环，向奇境投下礼物');
+    } else {
+      sleighRide.stop();
+      sleighRide.setBoost(false);
+      camera.up.set(0, 1, 0);
+      controls.enabled = true;
+      cameraTransition = null;
+      setCameraView('panorama');
+      sceneState.textContent = '奇境全景 · 电影视角';
+      showToast('平稳降落', '驯鹿们带着雪橇继续巡游夜空，随时按 R 再次起飞。', 3200);
+      audio.play('ui');
+    }
+    document.body.classList.toggle('sleigh-mode', enabled);
+    if (sleighHud) sleighHud.hidden = !enabled;
+    sleighToggle?.setAttribute('aria-pressed', String(enabled));
+  }
+  sleighToggle?.addEventListener('click', () => setSleighRide(!sleighRide.isActive()));
+  document.querySelectorAll('[data-sleigh-route]').forEach((b) => b.addEventListener('click', () => {
+    const name = b.dataset.sleighRoute;
+    document.querySelectorAll('[data-sleigh-route]').forEach((x) => x.classList.toggle('active', x === b));
+    if (sleighRide.isActive()) { sleighRide.setRoute(name); setSettings(false); return; }
+    sleighRide.setRoute(name);
+    setSleighRide(true);
+  }));
 
   function triggerNearbyLandmark() {
     const lm = openWorld.getNearestInteractable();
@@ -1938,7 +2789,7 @@ function init() {
       state.scatter = damp(state.scatter, state.scatterTarget, state.scatterTarget > state.scatter ? 1.35 : 2.25, dt);
       state.windTarget += (0 - state.windTarget) * (1 - Math.exp(-0.32 * dt));
       const gust = Math.pow(Math.max(0, Math.sin((local * Math.PI) / 12)), 12) * 0.5;
-      state.wind = damp(state.wind, state.windTarget + gust, 2.2, dt);
+      state.wind = damp(state.wind, state.windTarget + gust + (spell.isActive() ? spell.getAtmosphere().wind : 0), 2.2, dt);
       state.expansion = damp(state.expansion, state.expansionTarget, 2.4, dt);
       state.pulse = Math.max(0, state.pulse - dt * 0.52);
       state.moonPulse = Math.max(0, state.moonPulse - dt * 0.35);
@@ -1979,7 +2830,37 @@ function init() {
     bounce.color.lerp(moodTargets.warmColor, moodLerp);
     bounce.intensity = damp(bounce.intensity, moodTargets.warmIntensity + state.pulse * 8, 3.5, dt);
     lens.compositeUniforms.uStreakTint.value.lerp(moodTargets.streakTint, moodLerp);
-    renderer.toneMappingExposure = seeking ? moodTargets.exposure : damp(renderer.toneMappingExposure, moodTargets.exposure, 2.2, dt);
+    baseExposure = seeking ? moodTargets.exposure : damp(baseExposure, moodTargets.exposure, 2.2, dt);
+    // 秘术卷轴: signature ultimates relight the whole world in their own colours
+    const msr = spell.isActive() && spell.getModeScreen ? spell.getModeScreen() : null;
+    if (msr && msr.relight && msr.relight.k > 0.001) {
+      const R = msr.relight; const k = R.k;
+      hemisphere.color.lerp(R.hemiSky, k);
+      hemisphere.groundColor.lerp(R.hemiGround, k);
+      moonKey.color.lerp(R.moon, k);
+      auroraFill.color.lerp(R.fill, k);
+      bounce.color.lerp(R.fill, k * 0.6);
+      scene.fog.color.lerp(R.fog, k);
+      scene.background.lerp(R.bg, k);
+      const fogTarget = moodTargets.fogDensity * (1 + (R.fogMul - 1) * k);
+      scene.fog.density += (fogTarget - scene.fog.density) * Math.min(1, dt * 6);
+      hemisphere.intensity = damp(hemisphere.intensity, moodTargets.hemiIntensity * (1 + (R.lightMul - 1) * k), 4, dt);
+    }
+    if (spell.isActive()) {
+      const atm = spell.getAtmosphere();
+      const msx = spell.getModeScreen ? spell.getModeScreen() : null;
+      const expo = msx && msx.relight && msx.relight.expo ? 1 + (msx.relight.expo - 1) * Math.max(msx.relight.k, msx.k || 0) : 1;
+      renderer.toneMappingExposure = baseExposure * atm.exposure * expo;   // night-themed ultimates get a lift so they never read as dark
+      // signature ultimates: only true highlights bloom, so the frame stays crisp instead of milky
+      const sig = spell.getModeScreen ? spell.getModeScreen() : null;
+      const sk = sig ? sig.k : 0;
+      bloom.strength = bloomBaseStrength * (1 + atm.bloom) * (1 - 0.22 * sk);
+      bloom.threshold = bloomBaseThreshold + 0.14 * sk;
+    } else {
+      renderer.toneMappingExposure = baseExposure;
+      if (bloom.strength !== bloomBaseStrength) bloom.strength = bloomBaseStrength;
+      if (bloom.threshold !== bloomBaseThreshold) bloom.threshold = bloomBaseThreshold;
+    }
 
     const intro = seeking || introFinished || !letterDismissed ? 1 : smoothstep(0.0, 0.72, introProgress);
     tree.update(local, dt, {
@@ -1989,13 +2870,25 @@ function init() {
       pixelRatio: state.pixelRatio,
       motionScale: state.motionScale,
       intro,
+      cameraDistance: Math.hypot(camera.position.x, camera.position.y - 6, camera.position.z),
     });
-    environment.update(local, state.wind, state.pixelRatio, state.motionScale, state.sleighSignal, t, state.pulse, seeking);
+    const spellAtm = spell.isActive() ? spell.getAtmosphere() : null;
+    const envPulse = spellAtm ? Math.max(state.pulse, spellAtm.env) : state.pulse;
+    environment.setSkyOverride(spellAtm && spellAtm.sky && spellAtm.sky.k > 0.001 ? spellAtm.sky : null);
+    environment.update(local, state.wind, state.pixelRatio, state.motionScale, state.sleighSignal, t, envPulse, seeking);
     landmarks.update(local, seeking ? 1 / 60 : dt, state.motionScale);
     fauna.update(local, seeking ? 1 / 60 : dt, state.motionScale);
       expansion.update(t, dt, { motionScale: state.motionScale, pulse: state.pulse });
-      skySpectacle.update(t, { pixelRatio: state.pixelRatio, pulse: state.pulse });
-      grandArch.update(t, dt, { pixelRatio: state.pixelRatio, pulse: state.pulse });
+      skySpectacle.update(t, { pixelRatio: state.pixelRatio, pulse: envPulse });
+      skyMountainDecor.update(t, { pixelRatio: state.pixelRatio, pulse: envPulse });
+      grandArch.update(t, dt, { pixelRatio: state.pixelRatio, pulse: envPulse });
+      festival.update(t, seeking ? 1 / 60 : dt, { pixelRatio: state.pixelRatio, motionScale: state.motionScale, pulse: envPulse, camera });
+      if (!seeking) staticBatcher.update(dt);
+      if (!seeking) sleighRide.update(t, dt, { pixelRatio: state.pixelRatio, motionScale: state.motionScale });
+      if (!seeking) updateTreeThemeCycle(t);
+      if (!seeking) updateTreeShow(t);
+      if (!seeking) updateSleighTour();
+      if (!seeking && spell.isActive()) handleSpellEvents(spell.update(t, dt, { pixelRatio: state.pixelRatio, camera }), t);
     assetPipeline.update(seeking ? 0 : dt);
     if (!seeking && state.motionScale > 0.2 && t >= nextAmbientFirework) {
       nextAmbientFirework = t + 2.4 + hash01(ambientFwCount, 91) * 1.6;
@@ -2050,10 +2943,20 @@ function init() {
     lens.compositeUniforms.uPulse.value = state.pulse;
     lens.raysUniforms.uTime.value = local;
     filmFinish.uniforms.uTime.value = local;
+    applySpellScreenFx();
     updateMeteors();
   }
 
   function updateCamera(t, dt, seeking = false) {
+    if (!seeking && spell.isActive()) {
+      applySpellCamera(t, dt);
+      return;
+    }
+    if (!seeking && sleighRide.isActive()) {
+      sleighRide.applyCamera(camera, dt, { x: state.mouseNdcX || 0, y: state.mouseNdcY || 0 });
+      updateSleighHud(dt);
+      return;
+    }
     if (!seeking && openWorld.isExploreActive()) {
       updateWorldTooltip();
       return;
@@ -2097,11 +3000,84 @@ function init() {
     updateWorldTooltip();
   }
 
+  // ---- Frame-cost probe ----
+  // When frames look slow, measure one frame synchronously (gl.finish before/after) to learn the
+  // REAL CPU+GPU cost. This separates a genuinely overloaded GPU from a browser that merely caps
+  // rAF at 30 Hz (embedded preview panes, Safari Low Power Mode), so we never downgrade for nothing.
+  // GPU timer queries are not used: on ANGLE/Metal they over-report by 2-4x.
+  const glCtx = renderer.getContext();
+  let cpuEMA = 0;
+  let simEMA = 0;
+  let probeRequested = false;
+  let probeMs = 0;
+  let probeAt = -1e9;
+  const workLoadMs = (now) => {
+    if (now - probeAt < 4000) return Math.max(probeMs + 1.2, cpuEMA);
+    return frameEMA;
+  };
+
+  // ---- 奇境中枢：帧率读数 + 迷你曲线 ----
+  const hubFps = document.getElementById('hub-fps');
+  const hubToggleEl = document.getElementById('settings-toggle');
+  const perfRes = document.getElementById('perf-res');
+  const perfCalls = document.getElementById('perf-calls');
+  const fpsSpark = document.getElementById('fps-spark');
+  const fpsSparkCtx = fpsSpark?.getContext('2d');
+  const fpsHistory = [];
+  const drawSize = new THREE.Vector2();
+  function updateHubPerf(value, calls) {
+    const shown = Math.min(144, Math.max(1, value));
+    fpsHistory.push(shown);
+    if (fpsHistory.length > 40) fpsHistory.shift();
+    const grade = shown >= 55 ? 'good' : shown >= 40 ? 'ok' : 'low';
+    if (hubFps) hubFps.textContent = String(shown);
+    if (hubToggleEl) hubToggleEl.dataset.fps = grade;
+    if (qualityPillFps) qualityPillFps.textContent = String(shown);
+    if (settings.hidden) return;
+    renderer.getDrawingBufferSize(drawSize);
+    if (perfRes) perfRes.textContent = `${drawSize.x} × ${drawSize.y}`;
+    if (perfCalls) perfCalls.textContent = `${calls} 次绘制`;
+    if (!fpsSparkCtx) return;
+    const W = fpsSpark.width;
+    const H = fpsSpark.height;
+    fpsSparkCtx.clearRect(0, 0, W, H);
+    const top = Math.max(65, ...fpsHistory);
+    const y = (v) => H - 3 - (v / top) * (H - 6);
+    fpsSparkCtx.strokeStyle = 'rgba(255,255,255,0.12)';
+    fpsSparkCtx.setLineDash([2, 3]);
+    fpsSparkCtx.beginPath(); fpsSparkCtx.moveTo(0, y(60)); fpsSparkCtx.lineTo(W, y(60)); fpsSparkCtx.stroke();
+    fpsSparkCtx.setLineDash([]);
+    const step = W / 39;
+    const x0 = W - (fpsHistory.length - 1) * step;
+    const grad = fpsSparkCtx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, 'rgba(255,214,130,0.42)');
+    grad.addColorStop(1, 'rgba(255,214,130,0)');
+    fpsSparkCtx.beginPath();
+    fpsHistory.forEach((v, i) => (i ? fpsSparkCtx.lineTo(x0 + i * step, y(v)) : fpsSparkCtx.moveTo(x0, y(v))));
+    fpsSparkCtx.strokeStyle = grade === 'low' ? '#ff9a8a' : '#ffd98a';
+    fpsSparkCtx.lineWidth = 1.6;
+    fpsSparkCtx.stroke();
+    fpsSparkCtx.lineTo(W, H); fpsSparkCtx.lineTo(x0, H); fpsSparkCtx.closePath();
+    fpsSparkCtx.fillStyle = grad;
+    fpsSparkCtx.fill();
+  }
+
   function draw(t, seeking = false) {
     renderer.info.reset();
     camera.updateMatrixWorld();
     updateLensLights();
-    composer.render();
+    if (probeRequested && !seeking) {
+      probeRequested = false;
+      glCtx.finish();
+      const p0 = performance.now();
+      composer.render();
+      glCtx.finish();
+      const ms = performance.now() - p0;
+      probeMs = performance.now() - probeAt > 4000 ? ms : probeMs * 0.5 + ms * 0.5;
+      probeAt = performance.now();
+    } else {
+      composer.render();
+    }
     hud.style.display = paused ? 'none' : '';
     framesSinceHud += 1;
     if (!paused && t - lastHudUpdate > 1) {
@@ -2109,35 +3085,96 @@ function init() {
       framesSinceHud = 0;
       lastHudUpdate = t;
       hud.textContent = `${fps} 帧/秒 · ${renderer.info.render.calls} 次绘制 · ${Math.round(renderer.info.render.triangles / 1000)}K 三角面`;
-      if (qualityPillFps) qualityPillFps.textContent = `${Math.min(120, Math.max(15, fps))} FPS`;
+      updateHubPerf(fps, renderer.info.render.calls);
     }
   }
 
-  renderer.setAnimationLoop((now) => {
+  const frameLoop = (now) => {
     const rawDt = Math.max(0, (now - previousTime) / 1000);
     const dt = Math.min(rawDt, 0.05);
     previousTime = now;
     if (paused) return;
+    const workStart = performance.now();
     if (letterDismissed && !introFinished) {
       introProgress = clamp((now - introStartedAt) / 3600);
     }
-    frameEMA = frameEMA * 0.92 + Math.min(rawDt * 1000, 250) * 0.08;
-    accumulator += dt;
+    const rawMs = Math.min(rawDt * 1000, 250);
+    frameJitter = frameJitter * 0.92 + Math.abs(rawMs - frameEMA) * 0.08;
+    frameEMA = frameEMA * 0.92 + rawMs * 0.08;
+    // 可变步长子步进：每一帧都推进模拟（最长 1/60 s 一步），
+    // 在 90/120/144Hz 屏幕上不再出现“重复帧”造成的抖动，60Hz 下行为与之前一致。
+    let remaining = dt;
     let steps = 0;
-    while (accumulator >= 1 / 60 && steps < 3) {
-      simT += 1 / 60;
-      sample(simT, 1 / 60);
-      accumulator -= 1 / 60;
+    const simStart = performance.now();
+    while (remaining > 1e-5 && steps < 3) {
+      const step = Math.min(remaining, 1 / 40);
+      const sim = step * spell.getTimeScale(simT); // hit-stop: the world freezes for a beat on impact
+      simT += sim;
+      sample(simT, sim);
+      remaining -= step;
       steps += 1;
     }
     updateCamera(simT, dt);
-    if (qualityMode === 'auto' && now - introStartedAt > 5000 && now - lastQualityChange > 5000) {
-      if (frameEMA > 42 && (qualityTier === 'ultra' || qualityTier === 'high')) applyQuality('medium');
-      else if (frameEMA > 48 && qualityTier === 'medium') applyQuality('low');
-      else if (frameEMA < 19 && qualityTier === 'low' && now - lastQualityChange > 14000) applyQuality('high');
+    simEMA = simEMA * 0.9 + (performance.now() - simStart) * 0.1;
+    // 自适应画质：优先保持画质与清晰度。启动阶段的着色器编译会造成短暂尖峰，
+    // 因此等 6 秒后、以 1.2 秒为间隔连续 3 次低于约 47 FPS 才降档，避免“误降档”。
+    // 只降不升：rAF 在 60Hz 屏上会封顶 16.7ms，此时无法判断高画质是否还有余量；
+    // 需要更高画质可由用户手动选择。
+    // 自适应分辨率（以真实帧间隔为准）：
+    // Metal/ANGLE 上 gl.finish 不会真正等待 GPU，用它测出的“负载”永远很低，导致 GPU 吃满时停在 40 帧不降。
+    // 现在直接看帧间隔：低于约 57 帧就平滑降低渲染像素（CAS 锐化保持清晰），有余量时再缓慢回升；
+    // 浏览器本身封顶 30Hz（嵌入式预览、低电量模式）的情况通过“帧间隔恒定在 33ms 附近、几乎无抖动”识别并忽略。
+    // 秘术施放期间锁定全分辨率：这十几秒的电影镜头宁可偶尔掉帧，也不能糊；照片和特效必须锐利
+    const spellSharp = spell.isActive();
+    if (spellSharp && dynResScale < SPELL_RES_FLOOR) {
+      dynResScale = SPELL_RES_FLOOR;
+      fastResStreak = 0;
+      applyRenderResolution(QUALITY_PRESETS[qualityTier]);
     }
+    if (spellSharp !== spellSharpOn) {
+      spellSharpOn = spellSharp;
+      const base = (QUALITY_PRESETS[qualityTier].msaa || 0) === 0 ? 0.52 : 0.2;
+      filmFinish.uniforms.uSharpness.value = base + (1 - dynResScale) * 0.6 + (spellSharp ? 0.18 : 0);
+    }
+    if (!spellSharp && qualityMode === 'auto' && letterDismissed && !document.body.classList.contains('letter-open') && now - introStartedAt > 2500 && now - lastAutoCheck > 600) {
+      lastAutoCheck = now;
+      const tierIndex = QUALITY_ORDER.indexOf(qualityTier);
+      const capped = frameEMA > 30.5 && frameEMA < 36 && frameJitter < 2.2;
+      if (capped && now - probeAt > 3000) probeRequested = true;
+      const probeFresh = now - probeAt < 4000;
+      const load = capped ? (probeFresh ? workLoadMs(now) : 0) : frameEMA;
+      const slow = load > 17.6;
+      if (slow && dynResScale > DYN_RES_MIN) {
+        resCeiling = Math.max(DYN_RES_MIN, dynResScale - 0.03);
+        resCeilingUntil = now + 25000;
+        dynResScale = Math.max(DYN_RES_MIN, dynResScale - (load > 24 ? 0.12 : 0.06));
+        fastResStreak = 0;
+        applyRenderResolution(QUALITY_PRESETS[qualityTier]);
+      } else if (!slow && load > 0 && load < 17.2 && dynResScale < 1) {
+        fastResStreak += 1;
+        const ceiling = now < resCeilingUntil ? resCeiling : 1;
+        if (fastResStreak >= 5 && dynResScale < ceiling - 0.005) {
+          fastResStreak = 0;
+          dynResScale = Math.min(ceiling, dynResScale + 0.04);
+          applyRenderResolution(QUALITY_PRESETS[qualityTier]);
+        }
+      } else fastResStreak = 0;
+      if (introFinished && now - introStartedAt > 6000 && load > 20.5 && dynResScale <= DYN_RES_MIN && tierIndex >= 0 && tierIndex < QUALITY_ORDER.length - 1) slowTierStreak += 1;
+      else slowTierStreak = 0;
+      autoQualityLog.push({ t: Math.round(now - introStartedAt), ms: Math.round(frameEMA * 10) / 10, jit: Math.round(frameJitter * 10) / 10, cpu: Math.round(cpuEMA * 10) / 10, load: Math.round(load * 10) / 10, res: dynResScale, tier: qualityTier, streak: slowTierStreak });
+      if (autoQualityLog.length > 40) autoQualityLog.shift();
+      if (slowTierStreak >= 4 && now - lastQualityChange > 4000) {
+        dynResScale = 0.85;
+        applyQuality(QUALITY_ORDER[tierIndex + 1]);
+        slowTierStreak = 0;
+      }
+    }
+    if (introFinished && staticBatcher.done) detailCuller.update(dt);
     draw(simT);
-  });
+    const work = performance.now() - workStart;
+    cpuEMA = cpuEMA === 0 ? work : cpuEMA * 0.92 + Math.min(work, 100) * 0.08;
+  };
+  renderer.setAnimationLoop(frameLoop);
 
   let pointerStart = null;
   let lastEmptyTap = { time: -1000, x: 0, y: 0 };
@@ -2261,6 +3298,18 @@ function init() {
     if (document.body.classList.contains('letter-open') || openWorld.isExploreActive()) return;
     if (!pointerStart || Math.hypot(event.clientX - pointerStart.x, event.clientY - pointerStart.y) > 6) { pointerStart = null; return; }
     pointerStart = null;
+    if (spell.isActive()) {
+      // 秘术互动: while an ultimate plays, every tap on the sky blooms a firework in its colours,
+      // plus (for the signature ultimates) a burst of its own icons — snowflakes, stars, butterflies, hearts
+      setRayPointer(event);
+      raycaster.ray.at(34, emptyPoint);
+      emptyPoint.y = Math.max(8, emptyPoint.y);
+      const pan2 = clamp(pointer.x, -0.8, 0.8);
+      fireworks.burstAt(simT, emptyPoint.clone(), SPELL_FW[Math.floor(Math.random() * SPELL_FW.length)], 0.78);
+      spell.tap(emptyPoint.clone());
+      audio.play(Math.random() < 0.5 ? 'star' : 'firework', pan2);
+      return;
+    }
     spawnClickRipple(event.clientX, event.clientY);
     setRayPointer(event);
     const pan = clamp(pointer.x, -0.8, 0.8);
@@ -2467,6 +3516,7 @@ function init() {
 
   document.addEventListener('keyup', (event) => {
     const lower = event.key.toLowerCase();
+    if (event.key === 'Shift') sleighRide.setBoost(false);
     if (lower === 'w' || lower === 'a' || lower === 's' || lower === 'd') openWorld.setKey(lower, false);
     else if (event.key === 'Shift') openWorld.setKey('shift', false);
   });
@@ -2484,6 +3534,42 @@ function init() {
     const galleryOpen = !document.getElementById('gallery').hidden;
     if (viewerOpen || galleryOpen) return;
     const lower = event.key.toLowerCase();
+
+    // 圣诞雪橇：R 起飞/降落；飞行中 Shift 加速 · 空格投礼物 · V 切换视角 · Esc 降落
+    if (lower === 'r' && !event.repeat && !event.metaKey && !event.ctrlKey) {
+      event.preventDefault();
+      setSleighRide(!sleighRide.isActive());
+      return;
+    }
+    if (sleighRide.isActive()) {
+      if (event.key === 'Escape') { event.preventDefault(); setSleighRide(false); return; }
+      if (event.key === 'Shift') {
+        if (!event.repeat) { sleighRide.setBoost(true); audio.play('whoosh'); }
+        return;
+      }
+      if (event.key === ' ') {
+        event.preventDefault();
+        if (!event.repeat && sleighRide.dropGift()) audio.play('gift');
+        return;
+      }
+      if (['1', '2', '3', '4'].includes(event.key) && !event.repeat) {
+        const r = sleighRide.routes[Number(event.key) - 1];
+        if (r) sleighRide.setRoute(r.name);
+        return;
+      }
+      if (lower === 'g' && !event.repeat) {
+        event.preventDefault();
+        gallery.open();
+        return;
+      }
+      if (lower === 'v' && !event.repeat) {
+        const v = sleighRide.cycleView();
+        if (sleighEls.view) sleighEls.view.textContent = SLEIGH_VIEWS[v];
+        sleighShout(SLEIGH_VIEWS[v]);
+        return;
+      }
+      if (lower === 'f') return;
+    }
 
     // Global F toggle for GTA Open-World Explore Mode
     if (lower === 'f' && activeCameraView !== 'photos') {
@@ -2507,7 +3593,7 @@ function init() {
         openWorld.jump();
         return;
       }
-      if (lower === 'q' || event.key === 'Tab') {
+      if (lower === 'q') {
         event.preventDefault();
         setWeaponWheel(!openWorld.isWeaponWheelOpen());
         return;
@@ -2567,10 +3653,11 @@ function init() {
     else if (lower === 'm') cycleMood();
     else if (lower === 'l') setCameraView(activeCameraView === 'heartwall' ? 'panorama' : 'heartwall');
     else if (lower === 'p') triggerPrayerBlessing();
+    else if (lower === 'x') castSpell();
     else if (lower === 'w') setWishModal(true);
     else if (lower === 'b') musicButton.click();
     else if (lower === 'g') gallery.open();
-    else if (lower === 'r') setCameraView('panorama', true);
+    else if (lower === '0') setCameraView('panorama', true);
     else if (lower === 'h') setCinemaMode(!document.body.classList.contains('cinema-mode'));
     else if (event.key === ' ') {
       event.preventDefault();
@@ -2582,10 +3669,8 @@ function init() {
     camera.aspect = window.innerWidth / window.innerHeight;
     if (paused) camera.fov = panoramaFov();
     camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    composer.setSize(window.innerWidth, window.innerHeight);
-    bloom.resolution.set(Math.max(1, Math.floor(window.innerWidth * 0.5)), Math.max(1, Math.floor(window.innerHeight * 0.5)));
-    updateFXAAResolution(state.pixelRatio);
+    // 窗口尺寸变化时重新套用像素预算（不要把 2x Retina 尺寸直接乘进渲染目标）
+    applyRenderResolution(QUALITY_PRESETS[qualityTier] || QUALITY_PRESETS.high);
     if (paused) draw(simT, true);
   }
   let lastPhotoWheel = 0;
@@ -2609,6 +3694,8 @@ function init() {
     letterDismissed = true;
     letterOverlay.classList.add('dismissed');
     document.body.classList.remove('letter-open');
+    setLetterBackdropMode(false);
+    letterFx?.stop();
     document.querySelectorAll('.ui-reveal').forEach((element) => { element.style.transition = 'none'; });
     simT = Number.isFinite(time) && time > 0 ? time : 0;
     paused = true;
@@ -2642,6 +3729,21 @@ function init() {
     previousTime = performance.now();
   };
   if (import.meta.env?.DEV) {
+    // Dev-only performance/debug hook (used for macOS render profiling and visual QA)
+    window.__xmas = {
+      THREE, renderer, scene, camera, composer, applyQuality, state, gesture, sleighRide, detailCuller, fireworks, skyMountainDecor, spell, getSimT: () => simT,
+      getQuality: () => qualityTier,
+      getFrameMs: () => frameEMA,
+      frame: frameLoop, // debug: step one frame manually (e.g. when the tab is hidden)
+      getWork: () => ({ cpu: cpuEMA, sim: simEMA, probeMs, load: workLoadMs(performance.now()), dynResScale }),
+      getRenderPixels: () => [renderer.domElement.width, renderer.domElement.height],
+      getRenderRatio: () => state.pixelRatio,
+      getAutoLog: () => autoQualityLog.slice(),
+      getPointLights: () => scenePointLights.map((light) => ({
+        role: light.userData.perf || 'optional', visible: light.visible, intensity: light.intensity,
+      })),
+      platform: { gpuName, isMac, isAppleSilicon, isLowPowerMac, perfProfile },
+    };
     // Dev-only visual QA hook: frame a named view (or explicit pose) / mood and redraw while paused
     window.__frame = (viewName = 'panorama', mood = null, pose = null) => {
       if (mood) setMood(mood);
@@ -2658,6 +3760,8 @@ function init() {
     };
   }
 
+  // 默认进入沉浸电影模式：只保留 3D 画面与右上角“退出沉浸观影”按钮。
+  setCinemaMode(true);
   sample(0, 1 / 60, true);
   updateCamera(0, 1 / 60, true);
   camera.updateMatrixWorld();
@@ -2673,6 +3777,7 @@ function init() {
 try {
   init();
 } catch (error) {
+  console.error('[scene] init failed', error);
   document.getElementById('loading').classList.add('finished');
   document.body.classList.add('ready');
   const message = document.getElementById('camera-message');
