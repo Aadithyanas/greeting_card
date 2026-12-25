@@ -3957,7 +3957,8 @@ function init() {
   composer.render();
   window.__SCENE_READY__ = true;
   document.body.classList.add('ready');
-  setTimeout(() => document.getElementById('loading').classList.add('finished'), 550);
+  if (typeof window.__onSceneReadyForLoading === 'function') window.__onSceneReadyForLoading();
+  else setTimeout(() => document.getElementById('loading')?.classList.add('finished'), 550);
   const timeParameter = new URLSearchParams(window.location.search).get('t');
   if (timeParameter !== null) window.__seek(timeParameter);
 }

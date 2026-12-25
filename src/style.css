@@ -3261,7 +3261,7 @@ body.magic-casting .magic-flash {
   display: block;
 }
 
-/* ==================== Loading Screen ==================== */
+/* ==================== Loading Screen: 5s Zoom Countdown & Split Curtain ==================== */
 .loading-screen {
   position: fixed;
   inset: 0;
@@ -3270,56 +3270,152 @@ body.magic-casting .magic-flash {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 15px;
-  background: radial-gradient(circle at 50% 45%, #09172b 0%, #030710 72%);
-  transition: opacity 0.7s var(--ease-luxury), visibility 0.7s;
+  overflow: hidden;
+  background: transparent;
 }
 
-.loading-screen.ready,
+.loading-curtain {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50.5%;
+  z-index: 1;
+  transition: transform 1.05s cubic-bezier(0.76, 0, 0.24, 1);
+  will-change: transform;
+}
+
+.loading-curtain-left {
+  left: 0;
+  background: radial-gradient(circle at 100% 45%, #0c1d36 0%, #030710 78%);
+}
+
+.loading-curtain-right {
+  right: 0;
+  background: radial-gradient(circle at 0% 45%, #0c1d36 0%, #030710 78%);
+}
+
+.loading-screen.splitting .loading-curtain-left {
+  border-right: 1.5px solid rgba(242, 206, 130, 0.52);
+  box-shadow: 12px 0 38px rgba(0, 0, 0, 0.65);
+}
+
+.loading-screen.splitting .loading-curtain-right {
+  border-left: 1.5px solid rgba(242, 206, 130, 0.52);
+  box-shadow: -12px 0 38px rgba(0, 0, 0, 0.65);
+}
+
+.loading-seam {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  transform: translateX(-50%) scaleY(0);
+  z-index: 3;
+  background: linear-gradient(180deg, transparent, #ffe49c 30%, #ffffff 50%, #ffe49c 70%, transparent);
+  box-shadow: 0 0 24px rgba(255, 224, 140, 0.9);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.loading-screen.splitting .loading-seam {
+  animation: seamFlash 0.65s ease-out forwards;
+}
+
+@keyframes seamFlash {
+  0% { opacity: 0; transform: translateX(-50%) scaleY(0.15); }
+  35% { opacity: 1; transform: translateX(-50%) scaleY(1); }
+  100% { opacity: 0; transform: translateX(-50%) scaleY(1.05); }
+}
+
+.loading-screen.splitting .loading-curtain-left {
+  transform: translateX(-103%);
+}
+
+.loading-screen.splitting .loading-curtain-right {
+  transform: translateX(103%);
+}
+
+.loading-core {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  transition: opacity 0.38s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.loading-screen.splitting .loading-core {
+  opacity: 0;
+  transform: scale(1.24);
+}
+
 .loading-screen.finished {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
+  transition: opacity 0.25s ease, visibility 0.25s;
 }
 
 .loading-sigil {
-  font-size: 30px;
+  font-size: 26px;
   color: var(--brass-bright);
-  text-shadow: 0 0 24px rgba(222, 192, 130, 0.6);
+  text-shadow: 0 0 24px rgba(222, 192, 130, 0.65);
   animation: pulseSigil 1.8s ease-in-out infinite;
 }
 
 @keyframes pulseSigil {
-  0%, 100% { transform: scale(0.92); opacity: 0.7; }
+  0%, 100% { transform: scale(0.92); opacity: 0.72; }
   50% { transform: scale(1.14); opacity: 1; }
+}
+
+.loading-countdown {
+  font-family: var(--font-display);
+  font-size: clamp(72px, 15vw, 124px);
+  font-weight: 700;
+  line-height: 1;
+  color: #ffe39b;
+  text-shadow: 0 0 28px rgba(255, 212, 118, 0.72), 0 4px 18px rgba(0, 0, 0, 0.65);
+  user-select: none;
+}
+
+.loading-countdown.count-zoom {
+  animation: countZoomBeat 0.82s cubic-bezier(0.2, 0.92, 0.28, 1.05) forwards;
+}
+
+@keyframes countZoomBeat {
+  0% { opacity: 0.55; transform: scale(0.42); }
+  42% { opacity: 1; transform: scale(1.18); }
+  80% { opacity: 1; transform: scale(1.0); }
+  100% { opacity: 0.94; transform: scale(1.05); }
 }
 
 .loading-screen p {
   margin: 0;
-  font-size: 12.5px;
-  letter-spacing: 0.24em;
+  font-size: 11.5px;
+  letter-spacing: 0.26em;
   color: var(--text-muted);
+  text-align: center;
+  padding: 0 16px;
 }
 
 .loading-line {
-  width: 148px;
-  height: 1.5px;
+  width: 184px;
+  height: 2px;
   border-radius: 99px;
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.14);
   overflow: hidden;
 }
 
 .loading-line span {
   display: block;
-  width: 45%;
+  width: 16%;
   height: 100%;
-  background: linear-gradient(90deg, transparent, var(--brass-bright), transparent);
-  animation: loadSlide 1.3s linear infinite;
-}
-
-@keyframes loadSlide {
-  from { transform: translateX(-100%); }
-  to { transform: translateX(300%); }
+  background: linear-gradient(90deg, #e5b762, #fff4cc);
+  box-shadow: 0 0 10px rgba(255, 226, 148, 0.7);
+  transition: width 0.75s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* ==================== Short Laptop Height Adaptation (e.g. 1280×720, 1366×768, 1280×800) ==================== */

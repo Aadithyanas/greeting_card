@@ -686,7 +686,61 @@
     </section>
 
     <div id="toast" class="toast glass" role="status" aria-live="polite"><span class="toast-star">✦</span><div><strong></strong><p></p></div></div>
-    <div id="loading" class="loading-screen"><div class="loading-sigil">✦</div><p>Illuminating Christmas Wonderland</p><div class="loading-line"><span></span></div></div>
+    <div id="loading" class="loading-screen">
+      <div class="loading-curtain loading-curtain-left" aria-hidden="true"></div>
+      <div class="loading-curtain loading-curtain-right" aria-hidden="true"></div>
+      <div class="loading-seam" aria-hidden="true"></div>
+      <div class="loading-core">
+        <div class="loading-sigil">✦</div>
+        <div id="loading-countdown" class="loading-countdown count-zoom" aria-live="polite">5</div>
+        <p id="loading-label">ENTERING CHRISTMAS WONDERLAND</p>
+        <div class="loading-line"><span id="loading-bar"></span></div>
+      </div>
+    </div>
+    <script>
+      (() => {
+        const screen = document.getElementById('loading');
+        const numEl = document.getElementById('loading-countdown');
+        const barEl = document.getElementById('loading-bar');
+        const labelEl = document.getElementById('loading-label');
+        if (!screen || !numEl) return;
+        let count = 5;
+        let timerDone = false;
+        let sceneDone = Boolean(window.__SCENE_READY__);
+        let splitStarted = false;
+        const triggerSplit = () => {
+          if (splitStarted || !timerDone || !sceneDone) return;
+          splitStarted = true;
+          screen.classList.add('splitting');
+          setTimeout(() => screen.classList.add('finished'), 1050);
+        };
+        window.__onSceneReadyForLoading = () => {
+          sceneDone = true;
+          if (timerDone && labelEl) labelEl.textContent = 'WONDERLAND READY';
+          triggerSplit();
+        };
+        const updateStep = (val) => {
+          numEl.textContent = String(val);
+          numEl.classList.remove('count-zoom');
+          void numEl.offsetWidth;
+          numEl.classList.add('count-zoom');
+          if (barEl) barEl.style.width = `${Math.round(((6 - val) / 6) * 100)}%`;
+        };
+        updateStep(5);
+        const iv = setInterval(() => {
+          count -= 1;
+          if (count > 0) {
+            updateStep(count);
+          } else {
+            clearInterval(iv);
+            updateStep(0);
+            timerDone = true;
+            if (!sceneDone && labelEl) labelEl.textContent = 'FINALIZING 3D WONDERLAND…';
+            setTimeout(triggerSplit, 420);
+          }
+        }, 860);
+      })();
+    </script>
     <!-- Santa Sleigh Sky Tour -->
     <div id="sleigh-vignette" class="sleigh-vignette" aria-hidden="true"></div>
     <section id="sleigh-hud" class="sleigh-hud" aria-label="Santa Sleigh Flight Status" hidden>
