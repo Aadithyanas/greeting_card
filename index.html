@@ -689,7 +689,7 @@
     <div id="loading" class="loading-screen">
       <div class="loading-curtain loading-curtain-left" aria-hidden="true"></div>
       <div class="loading-curtain loading-curtain-right" aria-hidden="true"></div>
-      <div class="loading-frost-bokeh" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <canvas id="loading-snow-canvas" class="loading-snow-canvas" aria-hidden="true"></canvas>
       <div class="loading-seam" aria-hidden="true"></div>
       <div class="loading-core">
         <div class="frozen-flake-wrap" aria-hidden="true">
@@ -733,9 +733,55 @@
         const barEl = document.getElementById('loading-bar');
         const pctEl = document.getElementById('loading-pct');
         const labelEl = document.getElementById('loading-label');
+        const snowCvs = document.getElementById('loading-snow-canvas');
         if (!screen) return;
         let currentPct = 8;
         let splitStarted = false;
+        let snowRaf = 0;
+        if (snowCvs) {
+          const ctx = snowCvs.getContext('2d');
+          const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+          const resizeSnow = () => {
+            snowCvs.width = Math.max(1, Math.floor(window.innerWidth * dpr));
+            snowCvs.height = Math.max(1, Math.floor(window.innerHeight * dpr));
+          };
+          resizeSnow();
+          window.addEventListener('resize', resizeSnow, { passive: true });
+          const flakes = Array.from({ length: 42 }, (_, idx) => ({
+            x: Math.random(),
+            y: Math.random(),
+            r: 0.9 + (idx % 4) * 0.55,
+            vy: 0.055 + (idx % 5) * 0.022,
+            drift: 0.012 + (idx % 3) * 0.006,
+            phase: idx * 0.9,
+            alpha: 0.22 + (idx % 5) * 0.09,
+          }));
+          let lastT = performance.now();
+          const drawSnow = (now) => {
+            if (splitStarted) return;
+            const dt = Math.min(0.05, Math.max(0.001, (now - lastT) / 1000));
+            lastT = now;
+            const W = snowCvs.width;
+            const H = snowCvs.height;
+            ctx.clearRect(0, 0, W, H);
+            for (const f of flakes) {
+              f.y = (f.y + f.vy * dt) % 1.04;
+              f.x = (f.x + Math.sin(now * 0.0011 + f.phase) * f.drift * dt + 1) % 1;
+              const px = f.x * W;
+              const py = f.y * H;
+              const rr = f.r * dpr;
+              const g = ctx.createRadialGradient(px, py, 0, px, py, rr * 2.2);
+              g.addColorStop(0, `rgba(235, 248, 255, ${f.alpha})`);
+              g.addColorStop(1, 'rgba(130, 200, 255, 0)');
+              ctx.fillStyle = g;
+              ctx.beginPath();
+              ctx.arc(px, py, rr * 2.2, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            snowRaf = requestAnimationFrame(drawSnow);
+          };
+          snowRaf = requestAnimationFrame(drawSnow);
+        }
         const paintProgress = (pct, msg) => {
           currentPct = Math.max(currentPct, Math.min(100, Math.round(pct)));
           if (barEl) barEl.style.width = `${currentPct}%`;
@@ -756,6 +802,7 @@
           clearInterval(creepTimer);
           paintProgress(100, 'WONDERLAND CRYSTAL READY');
           setTimeout(() => {
+            cancelAnimationFrame(snowRaf);
             screen.classList.add('splitting');
             setTimeout(() => screen.classList.add('finished'), 950);
           }, 180);

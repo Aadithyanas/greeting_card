@@ -3304,27 +3304,17 @@ body.magic-casting .magic-flash {
   box-shadow: -12px 0 38px rgba(0, 0, 0, 0.72);
 }
 
-.loading-frost-bokeh {
+.loading-snow-canvas {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
   z-index: 2;
   pointer-events: none;
-  transition: opacity 0.45s ease;
+  transition: opacity 0.4s ease;
 }
 
-.loading-frost-bokeh i {
-  position: absolute;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(160, 218, 255, 0.32), rgba(70, 148, 220, 0));
-  filter: blur(2px);
-}
-
-.loading-frost-bokeh i:nth-child(1) { width: 120px; height: 120px; left: 22%; bottom: 18%; }
-.loading-frost-bokeh i:nth-child(2) { width: 90px; height: 90px; right: 20%; bottom: 26%; }
-.loading-frost-bokeh i:nth-child(3) { width: 64px; height: 64px; left: 38%; bottom: 12%; }
-.loading-frost-bokeh i:nth-child(4) { width: 76px; height: 76px; right: 34%; bottom: 16%; }
-
-.loading-screen.splitting .loading-frost-bokeh {
+.loading-screen.splitting .loading-snow-canvas {
   opacity: 0;
 }
 
@@ -3389,6 +3379,7 @@ body.magic-casting .magic-flash {
   height: clamp(132px, 28vw, 184px);
   display: grid;
   place-items: center;
+  animation: frozenCrystallize 0.65s cubic-bezier(0.2, 0.9, 0.25, 1) both;
 }
 
 .frozen-flake-halo {
@@ -3404,7 +3395,7 @@ body.magic-casting .magic-flash {
   width: 100%;
   height: 100%;
   filter: drop-shadow(0 0 18px rgba(162, 224, 255, 0.72)) drop-shadow(0 0 38px rgba(82, 162, 242, 0.38));
-  animation: frozenSpinSlow 16s linear infinite, frozenCrystallize 0.7s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+  animation: frozenSpinSlow 5.5s linear infinite;
 }
 
 @keyframes frozenHaloPulse {
@@ -3418,8 +3409,8 @@ body.magic-casting .magic-flash {
 }
 
 @keyframes frozenCrystallize {
-  0% { opacity: 0; transform: scale(0.65) rotate(-25deg); }
-  100% { opacity: 1; transform: scale(1) rotate(0deg); }
+  0% { opacity: 0; transform: scale(0.68); }
+  100% { opacity: 1; transform: scale(1); }
 }
 
 .loading-screen p {
