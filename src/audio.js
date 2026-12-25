@@ -120,7 +120,7 @@ export class AudioEngine {
       this.startMusic();
     } else {
       if (this.context) this.music.gain.setTargetAtTime(0, this.context.currentTime, 0.25);
-      clearInterval(this.musicTimer);
+      clearTimeout(this.musicTimer);
       this.musicTimer = null;
     }
   }
@@ -132,25 +132,59 @@ export class AudioEngine {
 
   startMusic() {
     if (this.musicTimer || !this.context) return;
-    const melody = [76, 79, 81, 79, 76, 74, 72, 74, 76, 76, 76, 74, 74, 74, 76, 79, 81, 79, 76, 74, 72, 74, 76, 72];
-    const bass = [48, 53, 55, 53, 48, 53, 55, 53];
-    const schedule = () => {
+    // Festive Christmas "Jingle Bells" melody on handbells, glockenspiel & sleigh bells (C major)
+    const JINGLE_BELLS = [
+      // "Jingle bells, jingle bells, jingle all the way"
+      { m: 76, b: 1, bass: 48, sleigh: true }, { m: 76, b: 1 }, { m: 76, b: 2, sleigh: true },
+      { m: 76, b: 1, bass: 48, sleigh: true }, { m: 76, b: 1 }, { m: 76, b: 2, sleigh: true },
+      { m: 76, b: 1, bass: 55, sleigh: true }, { m: 79, b: 1 }, { m: 72, b: 1.5, sleigh: true }, { m: 74, b: 0.5 },
+      { m: 76, b: 4, bass: 48, sleigh: true },
+      // "Oh what fun it is to ride in a one-horse open sleigh, hey!"
+      { m: 77, b: 1, bass: 53, sleigh: true }, { m: 77, b: 1 }, { m: 77, b: 1.5, sleigh: true }, { m: 77, b: 0.5 },
+      { m: 77, b: 1, bass: 48, sleigh: true }, { m: 76, b: 1 }, { m: 76, b: 1, sleigh: true }, { m: 76, b: 0.5 }, { m: 76, b: 0.5 },
+      { m: 76, b: 1, bass: 50, sleigh: true }, { m: 74, b: 1 }, { m: 74, b: 1, sleigh: true }, { m: 76, b: 1 },
+      { m: 74, b: 2, bass: 55, sleigh: true }, { m: 79, b: 2, sleigh: true },
+      // "Jingle bells, jingle bells, jingle all the way"
+      { m: 76, b: 1, bass: 48, sleigh: true }, { m: 76, b: 1 }, { m: 76, b: 2, sleigh: true },
+      { m: 76, b: 1, bass: 48, sleigh: true }, { m: 76, b: 1 }, { m: 76, b: 2, sleigh: true },
+      { m: 76, b: 1, bass: 55, sleigh: true }, { m: 79, b: 1 }, { m: 72, b: 1.5, sleigh: true }, { m: 74, b: 0.5 },
+      { m: 76, b: 4, bass: 48, sleigh: true },
+      // "Oh what fun it is to ride in a one-horse open sleigh!"
+      { m: 77, b: 1, bass: 53, sleigh: true }, { m: 77, b: 1 }, { m: 77, b: 1.5, sleigh: true }, { m: 77, b: 0.5 },
+      { m: 77, b: 1, bass: 48, sleigh: true }, { m: 76, b: 1 }, { m: 76, b: 1, sleigh: true }, { m: 76, b: 0.5 }, { m: 76, b: 0.5 },
+      { m: 79, b: 1, bass: 55, sleigh: true }, { m: 79, b: 1 }, { m: 77, b: 1, sleigh: true }, { m: 74, b: 1 },
+      { m: 72, b: 3, bass: 48, sleigh: true, chime: true }, { m: null, b: 1 },
+    ];
+    const BEAT_MS = 270;
+    const scheduleNext = () => {
       if (!this.musicEnabled || !this.context) return;
       const now = this.context.currentTime;
-      const midi = melody[this.noteIndex % melody.length];
-      const freq = 440 * 2 ** ((midi - 69) / 12);
-      // Warm celesta + crystalline overtone shimmer
-      this.tone(freq, now, 1.05, 0.052, 'sine', this.music);
-      this.tone(freq * 2, now, 0.45, 0.012, 'triangle', this.music);
-      this.tone(440 * 2 ** ((midi - 57) / 12), now, 0.65, 0.018, 'triangle', this.music);
-      if (this.noteIndex % 3 === 0) {
-        const note = bass[Math.floor(this.noteIndex / 3) % bass.length];
-        this.tone(440 * 2 ** ((note - 69) / 12), now, 2.4, 0.042, 'sine', this.music);
+      const step = JINGLE_BELLS[this.noteIndex % JINGLE_BELLS.length];
+      const durSec = (step.b * BEAT_MS) / 1000;
+      if (step.m !== null) {
+        const freq = 440 * 2 ** ((step.m - 69) / 12);
+        // Festive layered Christmas bell & celesta chime
+        this.tone(freq, now, Math.max(0.45, durSec * 1.45), 0.068, 'sine', this.music);
+        this.tone(freq * 2, now, Math.max(0.28, durSec * 0.9), 0.026, 'sine', this.music);
+        this.tone(freq * 3.01, now, 0.22, 0.011, 'triangle', this.music);
+      }
+      if (step.bass) {
+        const bassFreq = 440 * 2 ** ((step.bass - 69) / 12);
+        this.tone(bassFreq, now, 1.4, 0.044, 'sine', this.music);
+        this.tone(bassFreq * 2, now, 0.85, 0.018, 'triangle', this.music);
+      }
+      if (step.sleigh) {
+        // Delicate high sleigh-bell shimmer on beat accents
+        this.tone(3136, now, 0.14, 0.008, 'sine', this.music);
+        this.tone(3951, now + 0.012, 0.11, 0.006, 'sine', this.music);
+      }
+      if (step.chime) {
+        this.tone(1046.5, now + 0.06, 1.3, 0.025, 'sine', this.music);
       }
       this.noteIndex += 1;
+      this.musicTimer = setTimeout(scheduleNext, step.b * BEAT_MS);
     };
-    schedule();
-    this.musicTimer = setInterval(schedule, 620);
+    scheduleNext();
   }
 
   tone(frequency, start, duration, volume, type = 'sine', destination = this.effects, endFrequency = null, pan = 0) {

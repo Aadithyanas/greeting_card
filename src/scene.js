@@ -671,6 +671,15 @@ function init() {
       state.pulse = 0.85;
       state.pulse = 0.65;
       tree.setFormation('tree');
+      // Start Christmas Jingle Bells BGM & SFX automatically on entering Wonderland
+      clearTimeout(tempAudioTimer);
+      soundButton?.setAttribute('aria-pressed', 'true');
+      soundButton?.setAttribute('aria-label', 'Mute SFX');
+      audio.setSound(true);
+      musicButton?.setAttribute('aria-pressed', 'true');
+      musicButton?.setAttribute('aria-label', 'Pause Christmas Music');
+      audio.setMusic(true);
+      audio.play('bells');
       setTimeout(() => {
         fireworks.burstAt(simT, new THREE.Vector3(-8.2, 16.8, -10.5), 0xffd77e, 0.92);
         fireworks.burstAt(simT, new THREE.Vector3(8.5, 17.4, -11.0), 0x72f2ff, 0.92);
