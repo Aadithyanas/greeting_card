@@ -329,9 +329,9 @@ export function createFiveElementsSpell(scene, { fireworks, audio, mode } = {}) 
   circle.position.set(0, CIRCLE_Y, 0);
   circle.rotation.x = Math.PI / 2; // face down at the tree
   root.add(circle);
-  const texOuter = canvasTex(2048, drawOuter);
-  const texPent = canvasTex(2048, drawPentacle);
-  const texCore = canvasTex(1024, drawCore);
+  const texOuter = canvasTex(1024, drawOuter);
+  const texPent = canvasTex(1024, drawPentacle);
+  const texCore = canvasTex(512, drawCore);
   const layers = [
     { tex: texOuter, size: CIRCLE_R * 2, tint: M.tints.outer, spin: 0.05, delay: 0.0, dur: 1.5, z: 0 },
     { tex: texPent, size: CIRCLE_R * 1.42, tint: M.tints.pent, spin: -0.09, delay: 0.35, dur: 1.4, z: -0.4 },

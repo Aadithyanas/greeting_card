@@ -704,10 +704,12 @@
         const barEl = document.getElementById('loading-bar');
         const labelEl = document.getElementById('loading-label');
         if (!screen || !numEl) return;
-        let count = 5;
+        let lastVal = -1;
         let timerDone = false;
         let sceneDone = Boolean(window.__SCENE_READY__);
         let splitStarted = false;
+        const STEP_MS = 820;
+        const startAt = performance.now();
         const triggerSplit = () => {
           if (splitStarted || !timerDone || !sceneDone) return;
           splitStarted = true;
@@ -720,25 +722,30 @@
           triggerSplit();
         };
         const updateStep = (val) => {
+          if (val === lastVal) return;
+          lastVal = val;
           numEl.textContent = String(val);
           numEl.classList.remove('count-zoom');
           void numEl.offsetWidth;
           numEl.classList.add('count-zoom');
           if (barEl) barEl.style.width = `${Math.round(((6 - val) / 6) * 100)}%`;
         };
-        updateStep(5);
-        const iv = setInterval(() => {
-          count -= 1;
-          if (count > 0) {
-            updateStep(count);
-          } else {
-            clearInterval(iv);
-            updateStep(0);
+        const tick = (now) => {
+          const stepIdx = Math.floor((now - startAt) / STEP_MS);
+          const val = Math.max(0, 5 - stepIdx);
+          updateStep(val);
+          if (stepIdx < 5) {
+            requestAnimationFrame(tick);
+            return;
+          }
+          if (!timerDone) {
             timerDone = true;
             if (!sceneDone && labelEl) labelEl.textContent = 'FINALIZING 3D WONDERLAND…';
-            setTimeout(triggerSplit, 420);
+            setTimeout(triggerSplit, 280);
           }
-        }, 860);
+        };
+        updateStep(5);
+        requestAnimationFrame(tick);
       })();
     </script>
     <!-- Santa Sleigh Sky Tour -->

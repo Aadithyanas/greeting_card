@@ -17,5 +17,16 @@ export default defineConfig({
     cors: true,
     allowedHosts: true,
   },
-  build: { target: 'es2022', outDir: 'dist' },
+  build: {
+    target: 'es2022',
+    outDir: 'dist',
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          three: ['three'],
+          mediapipe: ['@mediapipe/tasks-vision'],
+        },
+      },
+    },
+  },
 });

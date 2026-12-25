@@ -52,7 +52,8 @@ function panoramaView() {
   return window.innerWidth / window.innerHeight < 0.75 ? MOBILE_PANORAMA : CAMERA_VIEWS.panorama;
 }
 
-function init() {
+async function init() {
+  const yieldUi = () => new Promise((resolve) => setTimeout(resolve, 18));
   const host = document.getElementById('canvas-host');
   const devicePixelRatio = Math.max(1, window.devicePixelRatio || 1);
   const initialPixelRatio = Math.min(devicePixelRatio, 1.35);
@@ -112,6 +113,7 @@ function init() {
 
   // Shared procedural PBR texture suite
   const textures = createProceduralTextures();
+  await yieldUi();
 
   // Luminous Three-Point + Practical Cinematic Lighting Rig
   const hemisphere = new THREE.HemisphereLight(MOOD_PRESETS.aurora.hemiSky, MOOD_PRESETS.aurora.hemiGround, MOOD_PRESETS.aurora.hemiIntensity);
@@ -156,13 +158,16 @@ function init() {
   };
   const environment = captureRoots(() => createEnvironment(scene, camera, textures));
   const tree = createChristmasTree(scene, textures);
+  await yieldUi();
   const landmarks = captureRoots(() => createWorldLandmarks(scene, textures));
   const fauna = captureRoots(() => createWorldFauna(scene));
   const expansion = captureRoots(() => createWorldExpansion(scene, textures));
+  await yieldUi();
   const skySpectacle = createSkySpectacle(scene);
   const skyMountainDecor = createSkyMountainDecor(scene);
   const grandArch = captureRoots(() => createGrandArchitecture(scene, textures));
   const festival = captureRoots(() => createWinterFestival(scene));
+  await yieldUi();
   // Observe ~3.6 s of live animation, then merge every leaf that never moved relative to its parent.
   const staticBatcher = createStaticBatcher(batchRoots, {
     onDone: ({ removed, added, ms }) => {
@@ -175,6 +180,7 @@ function init() {
   const detailCuller = createDetailCuller(scene, camera);
   let spellModeId = (() => { try { return getSpellMode(localStorage.getItem('xmas-spell-mode')).id; } catch { return 'five'; } })();
   let spell = createFiveElementsSpell(scene, { mode: spellModeId });
+  await yieldUi();
   const sleighRide = createSleighRide(scene, {
     onRing: (index, pos, color, hit, total) => {
       fireworks.burstAt(simT, pos, color, 0.62);
@@ -1136,7 +1142,7 @@ function init() {
   });
   sleighRide.setPhotos(gallery.getItems());
   spell.setPhotos(gallery.getItems(), { anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) });
-  setTimeout(() => warmSpell(), 5000);   // compile the chosen ultimate in the background after load
+  setTimeout(() => warmSpell(), 12000);   // compile the chosen ultimate in the background after entry
   photoWall = createTreePhotos(scene, gallery.getItems(), {
     textures,
     maxAnisotropy: renderer.capabilities.getMaxAnisotropy(),
@@ -3289,11 +3295,13 @@ function init() {
     }
   }
 
+  const loadingEl = document.getElementById('loading');
   const frameLoop = (now) => {
     const rawDt = Math.max(0, (now - previousTime) / 1000);
     const dt = Math.min(rawDt, 0.05);
     previousTime = now;
     if (paused) return;
+    if (loadingEl && !loadingEl.classList.contains('splitting') && !loadingEl.classList.contains('finished')) return;
     const workStart = performance.now();
     if (letterDismissed && !introFinished) {
       introProgress = clamp((now - introStartedAt) / 3600);
@@ -3954,17 +3962,26 @@ function init() {
   updateCamera(0, 1 / 60, true);
   camera.updateMatrixWorld();
   updateLensLights();
-  composer.render();
+  camera.updateMatrixWorld();
+  updateLensLights();
   window.__SCENE_READY__ = true;
   document.body.classList.add('ready');
   if (typeof window.__onSceneReadyForLoading === 'function') window.__onSceneReadyForLoading();
   else setTimeout(() => document.getElementById('loading')?.classList.add('finished'), 550);
+  requestAnimationFrame(() => { try { composer.render(); } catch {} });
   const timeParameter = new URLSearchParams(window.location.search).get('t');
   if (timeParameter !== null) window.__seek(timeParameter);
 }
 
 try {
-  init();
+  init().catch((error) => {
+    console.error('[scene] init failed', error);
+    document.getElementById('loading')?.classList.add('finished');
+    document.body.classList.add('ready');
+    const message = document.getElementById('camera-message');
+    if (message) message.textContent = 'WebGL is unavailable in this browser. Please use a modern browser with hardware acceleration.';
+    document.getElementById('scene-state').textContent = 'Static Winter Night';
+  });
 } catch (error) {
   console.error('[scene] init failed', error);
   document.getElementById('loading').classList.add('finished');
