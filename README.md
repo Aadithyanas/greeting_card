@@ -107,7 +107,7 @@ npm run preview
 
 局域网访问：
 
-- Windows：右键以管理员身份运行 **`开启局域网访问-Windows管理员运行.bat`**（自动放行 5173 / 4173 端口）。
+- Windows：右键以管理员身份运行 **`Enable-LAN-Access-Run-As-Admin.bat`**（自动放行 5173 / 4173 端口）。
 - macOS / Linux：运行 **`./start-lan.sh`**。
 - 手机 / 平板通过 `http://<电脑局域网 IP>:5173/` 访问；摄像头手势在普通 HTTP 局域网下可能被浏览器禁用，这是浏览器的安全限制。
 
@@ -244,7 +244,7 @@ npm run preview
 | `public/assets/manifest.json` | 真实模型 / HDRI 资产清单 |
 | `public/photos/new/` | 摄影集默认照片，可直接替换 |
 | `promo/` | 75 秒宣传片与封面 |
-| `start-lan.sh` / `开启局域网访问-Windows管理员运行.bat` | 局域网启动与防火墙放行 |
+| `start-lan.sh` / `Enable-LAN-Access-Run-As-Admin.bat` | 局域网启动与防火墙放行 |
 
 ## 🎨 自定义
 
@@ -316,7 +316,7 @@ npm run build
 npm run preview
 ```
 
-For LAN access, run `开启局域网访问-Windows管理员运行.bat` on Windows (as administrator) or `./start-lan.sh` on macOS / Linux.
+For LAN access, run `Enable-LAN-Access-Run-As-Admin.bat` on Windows (as administrator) or `./start-lan.sh` on macOS / Linux.
 
 ## Controls
 
