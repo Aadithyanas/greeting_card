@@ -3,18 +3,18 @@ import { clamp } from './utils.js';
 const CONNECTIONS = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
 const FINGERS = [[8,6],[12,10],[16,14],[20,18]];
 const LABELS = {
-  open: '张开手掌 · 星河绽放',
-  fist: '握紧拳头 · 万星归树',
-  pinch: '捏合移动 · 摘星入掌',
-  point: '单指旋转 · 环绕视角',
-  photos: '剪刀手 · 树上照片墙',
-  wish: '三指召唤 · 万愿天灯',
-  like: '大拇指点赞 · 开启盛典大秀',
-  rock: '摇滚手势 · 列车派对',
-  ok: 'OK 手势 · 切换光影',
-  prayer: '双手合十 · 圣光祈福',
-  none: '请将手放入画面',
-  tracking: '已识别到手部',
+  open: 'Open Palm · Starlight Galaxy',
+  fist: 'Closed Fist · Gather Tree',
+  pinch: 'Pinch · Grab Star Crystal',
+  point: 'Index Finger · Free Orbit',
+  photos: 'Peace Sign · 3D Photo Wall',
+  wish: 'Three Fingers · Wish Lanterns',
+  like: 'Thumbs Up · Launch Grand Show',
+  rock: 'Rock Sign · Polar Train Party',
+  ok: 'OK Sign · Switch Lighting Mood',
+  prayer: 'Prayer Hands · Starlight Heart',
+  none: 'Place your hand in frame',
+  tracking: 'Hand Detected',
 };
 
 function distance(a, b) {
@@ -97,7 +97,7 @@ function withTimeout(promise, ms, label) {
   return Promise.race([
     promise.finally(() => clearTimeout(timer)),
     new Promise((_, reject) => {
-      timer = setTimeout(() => reject(new Error(`${label}超时`)), ms);
+      timer = setTimeout(() => reject(new Error(`${label} timed out`)), ms);
     }),
   ]);
 }
@@ -106,7 +106,7 @@ export class GestureController {
   constructor(callbacks) {
     this.callbacks = callbacks;
     this.canvas = document.getElementById('hand-canvas');
-    this.context = this.canvas.getContext('2d');
+    this.context = this.canvas?.getContext('2d') || null;
     // 'skeleton' = 隐私优先，只画手部骨骼；'person' = 摄像头画面 + 骨骼叠加
     this.previewMode = 'skeleton';
     this.video = document.createElement('video');
@@ -150,9 +150,9 @@ export class GestureController {
     if (!navigator.mediaDevices?.getUserMedia) {
       const isLanHttp = window.location.protocol === 'http:' && !['localhost', '127.0.0.1', '::1'].includes(window.location.hostname);
       if (isLanHttp) {
-        throw new Error('局域网 HTTP 下浏览器默认禁用了摄像头，请在本机用 http://localhost:5173 打开，或在浏览器启用 HTTPS。');
+        throw new Error('Browsers disable webcam access over LAN HTTP. Open http://localhost:5173 locally or enable HTTPS.');
       }
-      throw new Error('当前浏览器不支持摄像头接口，请使用新版 Chrome / Edge / Safari。');
+      throw new Error('Your browser does not support camera access. Please use a modern Chrome, Edge, or Safari.');
     }
     const attempts = [
       { video: { width: { ideal: 640 }, height: { ideal: 360 }, facingMode: 'user' }, audio: false },
@@ -170,7 +170,7 @@ export class GestureController {
         }
       }
     }
-    throw lastError || new Error('无法打开摄像头');
+    throw lastError || new Error('Unable to access webcam');
   }
 
   async waitForVideoReady() {
@@ -188,26 +188,26 @@ export class GestureController {
         this.video.addEventListener('loadedmetadata', onReady);
       }),
       5000,
-      '摄像头画面就绪',
+      'Camera video ready',
     );
   }
 
   async start() {
     if (this.running || this.loading) return;
     this.loading = true;
-    this.callbacks.onStatus('loading', '正在启动摄像头…');
-    this.callbacks.onMessage('正在请求摄像头权限并加载本地手势模型…');
+    this.callbacks.onStatus('loading', 'Starting camera…');
+    this.callbacks.onMessage('Requesting camera permission and loading local hand model…');
     try {
       this.stream = await this.openCameraStream();
       this.video.srcObject = this.stream;
       await this.video.play();
       await this.waitForVideoReady();
 
-      this.callbacks.onStatus('loading', '正在加载手势引擎…');
+      this.callbacks.onStatus('loading', 'Loading gesture engine…');
       const { FilesetResolver, HandLandmarker } = await import('@mediapipe/tasks-vision');
       const wasmRoot = new URL('mediapipe', document.baseURI).href.replace(/\/+$/, '');
       const modelUrl = new URL('models/hand_landmarker.task', document.baseURI).href;
-      const fileset = await withTimeout(FilesetResolver.forVisionTasks(wasmRoot), 12000, 'WASM 手势引擎加载');
+      const fileset = await withTimeout(FilesetResolver.forVisionTasks(wasmRoot), 12000, 'WASM gesture engine load');
 
       // Prefer SIMD CPU delegate first so MediaPipe NEVER contends with Three.js WebGL2 context or hangs laptop GPUs
       const makeOptions = (delegate) => ({
@@ -223,25 +223,25 @@ export class GestureController {
         this.landmarker = await withTimeout(
           HandLandmarker.createFromOptions(fileset, makeOptions('CPU')),
           15000,
-          '手势模型初始化',
+          'Hand model initialization',
         );
       } catch (cpuErr) {
         console.warn('[Gestures] CPU delegate failed, falling back to GPU:', cpuErr);
         this.landmarker = await withTimeout(
           HandLandmarker.createFromOptions(fileset, makeOptions('GPU')),
           15000,
-          '手势模型初始化',
+          'Hand model initialization',
         );
       }
 
       this.running = true;
       this.loading = false;
       this.lastTimestamp = 0;
-      this.callbacks.onStatus('active', '手势识别已开启');
-      this.callbacks.onMessage('支持 12 种单/双手手势 · 纯本地低延迟运行');
+      this.callbacks.onStatus('active', 'Gesture Tracking On');
+      this.callbacks.onMessage('12 single/two-hand gestures · 100% local low-latency tracking');
       this.stream.getVideoTracks().forEach((track) => {
         track.addEventListener('ended', () => {
-          if (this.running) this.stop('摄像头已断开 · 鼠标和触控互动仍然可用');
+          if (this.running) this.stop('Camera disconnected · Mouse & touch interactions remain active');
         }, { once: true });
       });
       this.frameRequest = requestAnimationFrame((time) => this.detect(time));
@@ -250,15 +250,15 @@ export class GestureController {
       this.loading = false;
       this.releaseResources();
       this.callbacks.onHandCursor?.(null);
-      let message = error?.message || '摄像头暂时无法启动，所有画面互动仍然可用。';
+      let message = error?.message || 'Could not start camera right now, but all scene interactions still work.';
       if (error?.name === 'NotAllowedError' || error?.name === 'SecurityError') {
-        message = '尚未获得摄像头权限，请在浏览器地址栏左侧允许摄像头后重试。';
+        message = 'Camera permission denied. Allow camera access in your browser address bar and try again.';
       } else if (error?.name === 'NotFoundError' || error?.name === 'OverconstrainedError') {
-        message = '未检测到可用摄像头，请确认设备已连接摄像头。';
+        message = 'No camera detected. Please check that a webcam is connected.';
       } else if (error?.name === 'NotReadableError') {
-        message = '摄像头正被其他软件占用，关闭占用程序后再试。';
+        message = 'Camera is in use by another app. Close the other app and try again.';
       }
-      this.callbacks.onStatus('error', '摄像头未启动');
+      this.callbacks.onStatus('error', 'Camera Unavailable');
       this.callbacks.onMessage(message);
     }
   }
@@ -469,6 +469,7 @@ export class GestureController {
   }
 
   draw(hands) {
+    if (!this.canvas || !this.context) return;
     const context = this.context;
     const width = this.canvas.width;
     const height = this.canvas.height;
@@ -561,7 +562,7 @@ export class GestureController {
     }
   }
 
-  stop(message = '摄像头未开启 · 所有魔法也可用鼠标或触控体验') {
+  stop(message = 'Camera off · All magic also works with mouse or touch') {
     this.running = false;
     this.loading = false;
     this.releaseResources();
@@ -574,9 +575,11 @@ export class GestureController {
     this.callbacks.onWind(0);
     this.callbacks.onSpread(0);
     this.callbacks.onHandCursor?.(null);
-    this.context.fillStyle = '#071528';
-    this.context.fillRect(0, 0, this.canvas.width, this.canvas.height);
-    this.callbacks.onStatus('off', '手势控制');
+    if (this.canvas && this.context) {
+      this.context.fillStyle = '#071528';
+      this.context.fillRect(0, 0, this.canvas.width, this.canvas.height);
+    }
+    this.callbacks.onStatus('off', 'Gesture Control');
     this.callbacks.onTracking(LABELS.none, 0);
     this.callbacks.onMessage(message);
   }

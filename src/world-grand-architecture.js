@@ -17,16 +17,17 @@ export function createGrandArchitecture(scene, textures) {
   const interactives = [];
 
   const iceMarbleMat = new THREE.MeshStandardMaterial({
-    color: 0x86a8c8,
+    color: 0x8eaeca,
     map: textures.stoneMap,
     normalMap: textures.stoneNormal,
-    normalScale: new THREE.Vector2(1.15, 1.15),
-    roughness: 0.44,
-    metalness: 0.16,
+    normalScale: new THREE.Vector2(1.55, 1.55),
+    roughness: 0.42,
+    metalness: 0.14,
+    envMapIntensity: 1.08,
     emissive: 0x0b1f38,
     emissiveIntensity: 0.22,
   });
-  // Architectural warm-gold uplighting wash + cool alpine moonlight spire rim (zero extra PointLights!)
+  // Architectural warm-gold uplighting wash + stone ashlar mortar lines + cool alpine moonlight spire rim
   iceMarbleMat.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vCastleWorld;\nvarying vec3 vCastleNormal;')
@@ -36,6 +37,14 @@ export function createGrandArchitecture(scene, textures) {
       );
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vCastleWorld;\nvarying vec3 vCastleNormal;')
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+        float courseY = smoothstep(0.0, 0.12, abs(fract(vCastleWorld.y * 1.15) - 0.5));
+        float rowIdx = floor(vCastleWorld.y * 1.15);
+        float blockX = smoothstep(0.0, 0.08, abs(fract((vCastleWorld.x + vCastleWorld.z) * 0.55 + mod(rowIdx, 2.0) * 0.5) - 0.5));
+        diffuseColor.rgb *= 0.80 + 0.20 * min(courseY, blockX);`,
+      )
       .replace(
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
@@ -48,7 +57,7 @@ export function createGrandArchitecture(scene, textures) {
         totalEmissiveRadiance += warmFlood + coolRim;`,
       );
   };
-  iceMarbleMat.customProgramCacheKey = () => 'castle-uplight-v1';
+  iceMarbleMat.customProgramCacheKey = () => 'castle-uplight-v2';
   const castleRoofMat = new THREE.MeshPhysicalMaterial({
     color: 0x112e58,
     metalness: 0.48,
@@ -93,13 +102,36 @@ export function createGrandArchitecture(scene, textures) {
   const palaceGroup = new THREE.Group();
   palaceGroup.position.set(0, 1.4, -37.5);
 
-  // Elevated snow-draped rocky citadel plinth & tiered grand royal staircase
-  const plinth = new THREE.Mesh(
-    new THREE.CylinderGeometry(13.0, 17.5, 3.8, 16),
-    new THREE.MeshStandardMaterial({ color: 0x45627e, map: textures.stoneMap, roughness: 0.85 }),
-  );
+  // Elevated snow-draped rocky citadel plinth, stone buttresses & tiered grand royal staircase
+  const plinthMat = new THREE.MeshStandardMaterial({
+    color: 0x527290,
+    map: textures.stoneMap,
+    normalMap: textures.stoneNormal,
+    normalScale: new THREE.Vector2(1.75, 1.75),
+    roughness: 0.78,
+    metalness: 0.08,
+    envMapIntensity: 0.85,
+  });
+  const plinth = new THREE.Mesh(new THREE.CylinderGeometry(13.0, 17.5, 3.8, 24), plinthMat);
   plinth.position.y = 1.6;
-  palaceGroup.add(plinth);
+  plinth.castShadow = true;
+  plinth.receiveShadow = true;
+  const plinthRim = new THREE.Mesh(new THREE.TorusGeometry(13.1, 0.24, 10, 48), iceMarbleMat);
+  plinthRim.rotation.x = Math.PI / 2;
+  plinthRim.position.y = 3.5;
+  const plinthGoldCollar = new THREE.Mesh(new THREE.TorusGeometry(13.32, 0.08, 8, 48), goldTrimMat);
+  plinthGoldCollar.rotation.x = Math.PI / 2;
+  plinthGoldCollar.position.y = 3.38;
+  palaceGroup.add(plinth, plinthRim, plinthGoldCollar);
+  for (let b = 0; b < 16; b += 1) {
+    const ba = (b / 16) * TAU;
+    const rib = new THREE.Mesh(new THREE.BoxGeometry(0.95, 3.7, 1.6), iceMarbleMat);
+    rib.position.set(Math.cos(ba) * 14.9, 1.55, Math.sin(ba) * 14.9);
+    rib.rotation.y = -ba + Math.PI / 2;
+    rib.rotation.x = -0.26;
+    rib.castShadow = true;
+    palaceGroup.add(rib);
+  }
   for (let st = 0; st < 4; st += 1) {
     const step = new THREE.Mesh(
       new THREE.BoxGeometry(4.4 + st * 0.7, 0.42, 1.4 + st * 0.45),
@@ -119,6 +151,8 @@ export function createGrandArchitecture(scene, textures) {
   // Main Royal Citadel Keep, Parapet Cornices, Crenellations & Gothic Corner Buttresses
   const keep = new THREE.Mesh(new THREE.BoxGeometry(10.6, 9.4, 6.8), iceMarbleMat);
   keep.position.set(0, 7.7, 0);
+  keep.castShadow = true;
+  keep.receiveShadow = true;
   const keepCornice = new THREE.Mesh(new THREE.BoxGeometry(11.3, 0.36, 7.3), goldTrimMat);
   keepCornice.position.set(0, 12.35, 0);
   const keepMidBelt = new THREE.Mesh(new THREE.BoxGeometry(11.0, 0.24, 7.1), goldTrimMat);
@@ -298,9 +332,9 @@ export function createGrandArchitecture(scene, textures) {
   palaceAura.scale.set(34, 22, 1);
   palaceGroup.add(palaceAura);
 
-  palaceGroup.userData = { interactive: 'palace', worldLabel: '北极极光水晶城堡', worldHint: '点击点亮皇冠尖塔并绽放城堡礼花' };
+  palaceGroup.userData = { interactive: 'palace', worldLabel: 'Aurora Crystal Palace', worldHint: 'Click to light the crowned spires and launch royal fireworks' };
   palaceGroup.traverse((c) => {
-    c.userData = { ...c.userData, interactive: 'palace', worldLabel: '北极极光水晶城堡', worldHint: '点击点亮皇冠尖塔并绽放城堡礼花' };
+    c.userData = { ...c.userData, interactive: 'palace', worldLabel: 'Aurora Crystal Palace', worldHint: 'Click to light the crowned spires and launch royal fireworks' };
   });
   interactives.push(palaceGroup);
   root.add(palaceGroup);
@@ -391,62 +425,6 @@ export function createGrandArchitecture(scene, textures) {
   }
   root.add(lotusGroup);
 
-  // =========================================================================
-  // 4. 120 GPU CINEMATIC FOREGROUND BOKEH SNOW ORBS (f/1.2 Film Lens Depth!)
-  // =========================================================================
-  const bokehCount = 120;
-  const bPos = new Float32Array(bokehCount * 3);
-  const bSeed = new Float32Array(bokehCount * 4);
-  for (let i = 0; i < bokehCount; i += 1) {
-    bSeed[i * 4] = (rand() - 0.5) * 44;     // x
-    bSeed[i * 4 + 1] = rand();              // y phase
-    bSeed[i * 4 + 2] = (rand() - 0.5) * 44; // z
-    bSeed[i * 4 + 3] = rand();              // size/tint
-  }
-  const bokehGeo = new THREE.BufferGeometry();
-  bokehGeo.setAttribute('position', new THREE.BufferAttribute(bPos, 3));
-  bokehGeo.setAttribute('aSeed', new THREE.BufferAttribute(bSeed, 4));
-  const bokehUniforms = { uTime: { value: 0 }, uPixelRatio: { value: 1 } };
-  const bokehMat = new THREE.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-    uniforms: bokehUniforms,
-    vertexShader: `
-      attribute vec4 aSeed;
-      uniform float uTime, uPixelRatio;
-      varying vec3 vCol;
-      varying float vAlpha;
-      void main() {
-        float fy = 1.0 - fract(aSeed.y + uTime * (0.025 + aSeed.w * 0.02));
-        float x = aSeed.x + sin(uTime * 0.5 + aSeed.w * 6.283) * 1.4;
-        float z = aSeed.z + cos(uTime * 0.42 + aSeed.y * 6.283) * 1.4;
-        vec3 p = vec3(x, 0.6 + fy * 16.0, z);
-        vec4 mv = modelViewMatrix * vec4(p, 1.0);
-        gl_Position = projectionMatrix * mv;
-        float dist = max(1.5, -mv.z);
-        gl_PointSize = clamp((10.0 + aSeed.w * 18.0) * uPixelRatio * (14.0 / dist), 3.0, 42.0);
-        vCol = mix(vec3(1.0, 0.88, 0.62), vec3(0.72, 0.92, 1.0), step(0.55, aSeed.w));
-        // Soft cinematic bokeh only when moderately close/mid, fading gently near edges
-        vAlpha = smoothstep(0.0, 0.15, fy) * smoothstep(1.0, 0.82, fy) * smoothstep(42.0, 8.0, dist) * 0.12;
-      }
-    `,
-    fragmentShader: `
-      varying vec3 vCol;
-      varying float vAlpha;
-      void main() {
-        vec2 p = gl_PointCoord - 0.5;
-        float d = length(p);
-        float disc = smoothstep(0.5, 0.34, d);
-        float rim = smoothstep(0.28, 0.44, d) * disc * 0.35;
-        gl_FragColor = vec4(vCol, (disc * 0.72 + rim) * vAlpha);
-      }
-    `,
-  });
-  const bokehSnow = new THREE.Points(bokehGeo, bokehMat);
-  bokehSnow.frustumCulled = false;
-  root.add(bokehSnow);
-
   let palaceBoost = 0;
 
   return {
@@ -454,10 +432,7 @@ export function createGrandArchitecture(scene, textures) {
     triggerPalace() {
       palaceBoost = 1;
     },
-    update(time, dt, { pixelRatio = 1, pulse = 0 } = {}) {
-      bokehUniforms.uTime.value = time;
-      bokehUniforms.uPixelRatio.value = pixelRatio;
-
+    update(time, dt, { pulse = 0 } = {}) {
       palaceBoost = Math.max(0, palaceBoost - dt * 0.32);
       palaceAura.material.opacity = 0.16 + Math.sin(time * 1.3) * 0.04 + palaceBoost * 0.20 + pulse * 0.08;
       spireBeacons.forEach((b, i) => {

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const TAU = Math.PI * 2;
 export const DURATION = 48;
@@ -88,4 +89,60 @@ export function setObjectBetween(object, start, end, radius = 1) {
   object.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.clone().normalize());
   object.scale.set(radius, direction.length(), radius);
   object.updateMatrix();
+}
+
+/**
+ * Builds an authentic radiating boreal spruce whorl tier from individual needle
+ * fronds & drooping main ribs (eliminates flat geometric cone silhouettes).
+ */
+export function createRealisticSpruceTierGeo({ branches = 9, seed = 42 } = {}) {
+  const rand = mulberry32(seed);
+  const parts = [];
+  const mat = new THREE.Matrix4();
+  const quat = new THREE.Quaternion();
+  const euler = new THREE.Euler(0, 0, 0, 'YXZ');
+  const pos = new THREE.Vector3();
+  const scl = new THREE.Vector3();
+
+  // Inner dark needle tuft around trunk node so interior never looks hollow
+  const core = new THREE.ConeGeometry(0.42, 0.72, 7, 1);
+  core.translate(0, 0.1, 0);
+  parts.push(core.toNonIndexed());
+
+  const frondBase = new THREE.ConeGeometry(0.34, 0.92, 5, 1);
+  frondBase.translate(0, 0.42, 0);
+  frondBase.rotateX(Math.PI / 2);
+
+  for (let b = 0; b < branches; b += 1) {
+    const yaw = (b / branches) * TAU + (rand() - 0.5) * 0.24;
+    const len = 0.86 + rand() * 0.26;
+    const pitch = 0.22 + rand() * 0.18;
+
+    // 4 staggered upward-curling sub-frond needle sprays along each radiating branch
+    const subs = [
+      { d: 0.22, lat: 0.0, sx: 0.65, sy: 0.36, sz: 0.62, dy: 0.02, pOff: 0.08, yOff: 0.0 },
+      { d: 0.48, lat: -0.22, sx: 0.58, sy: 0.3, sz: 0.54, dy: -0.05, pOff: 0.04, yOff: -0.44 },
+      { d: 0.52, lat: 0.22, sx: 0.58, sy: 0.3, sz: 0.54, dy: -0.05, pOff: 0.04, yOff: 0.44 },
+      { d: 0.78 * len, lat: 0.0, sx: 0.5, sy: 0.24, sz: 0.52, dy: -0.08, pOff: -0.14, yOff: 0.0 },
+    ];
+    for (const s of subs) {
+      const g = frondBase.clone().toNonIndexed();
+      const sinY = Math.sin(yaw);
+      const cosY = Math.cos(yaw);
+      pos.set(
+        sinY * s.d + cosY * s.lat,
+        s.dy - s.d * 0.16,
+        cosY * s.d - sinY * s.lat,
+      );
+      euler.set(pitch + s.pOff, yaw + s.yOff, (rand() - 0.5) * 0.2);
+      quat.setFromEuler(euler);
+      scl.set(s.sx, s.sy, s.sz);
+      mat.compose(pos, quat, scl);
+      g.applyMatrix4(mat);
+      parts.push(g);
+    }
+  }
+  const merged = mergeGeometries(parts, false);
+  merged.computeVertexNormals();
+  return merged;
 }

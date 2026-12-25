@@ -1,12 +1,12 @@
 export const PHOTOS = [
-  { id: 'memory-01', src: '/photos/new/0_IMG_7977.jpeg', category: 'christmas', title: '冬夜星光记忆 · 01', kicker: '璀璨 · 珍藏', description: '在极光与暖灯交织的冬夜里，定格最温柔的一瞬。', downloadName: 'wonderland-photo-01.jpg', portrait: true },
-  { id: 'memory-02', src: '/photos/new/1_IMG_7978.jpeg', category: 'christmas', title: '冬夜星光记忆 · 02', kicker: '温暖 · 陪伴', description: '千万盏微小的圣诞灯火，都为你点亮此刻的笑意。', downloadName: 'wonderland-photo-02.jpg', portrait: true },
-  { id: 'memory-03', src: '/photos/new/2_IMG_7981.jpeg', category: 'christmas', title: '冬夜星光记忆 · 03', kicker: '雪夜 · 浪漫', description: '细雪轻轻落下，把美好的瞬间收藏进金色画框。', downloadName: 'wonderland-photo-03.jpg', portrait: true },
-  { id: 'memory-04', src: '/photos/new/3_IMG_7980.jpeg', category: 'christmas', title: '冬夜星光记忆 · 04', kicker: '星辰 · 心愿', description: '抬头是流动的北极光，身边是最值得珍惜的时光。', downloadName: 'wonderland-photo-04.jpg', portrait: true },
-  { id: 'memory-05', src: '/photos/new/4_IMG_7979.jpeg', category: 'nature', title: '冬夜星光记忆 · 05', kicker: '光影 · 留念', description: '暖金光晕与冬夜蓝调交错，帧帧皆如电影画面。', downloadName: 'wonderland-photo-05.jpg', portrait: true },
-  { id: 'memory-06', src: '/photos/new/5_IMG_7984.jpeg', category: 'nature', title: '冬夜星光记忆 · 06', kicker: '冬日 · 序章', description: '将这一刻的温度封存，留待每个冬天反复翻阅。', downloadName: 'wonderland-photo-06.jpg', portrait: true },
-  { id: 'memory-07', src: '/photos/new/6_IMG_7983.jpeg', category: 'nature', title: '冬夜星光记忆 · 07', kicker: '极光 · 奇境', description: '沿着圣诞树的星河轨迹，走进只属于我们的冬夜童话。', downloadName: 'wonderland-photo-07.jpg', portrait: true },
-  { id: 'memory-08', src: '/photos/new/7_IMG_7982.jpeg', category: 'nature', title: '冬夜星光记忆 · 08', kicker: '岁末 · 欢喜', description: '愿所有温柔与幸运，都在这个圣诞夜如期而至。', downloadName: 'wonderland-photo-08.jpg', portrait: true },
+  { id: 'memory-01', src: '/photos/new/0_IMG_7977.jpeg', category: 'christmas', title: 'Winter Starlight · 01', kicker: 'Radiant · Keepsake', description: 'In a winter night woven with aurora and warm lights, a gentle moment captured.', downloadName: 'wonderland-photo-01.jpg', portrait: true },
+  { id: 'memory-02', src: '/photos/new/1_IMG_7978.jpeg', category: 'christmas', title: 'Winter Starlight · 02', kicker: 'Warmth · Together', description: 'A thousand tiny Christmas lights glowing just for your smile tonight.', downloadName: 'wonderland-photo-02.jpg', portrait: true },
+  { id: 'memory-03', src: '/photos/new/2_IMG_7981.jpeg', category: 'christmas', title: 'Winter Starlight · 03', kicker: 'Snowfall · Romance', description: 'Soft snow drifts down, framing a cherished memory in gold.', downloadName: 'wonderland-photo-03.jpg', portrait: true },
+  { id: 'memory-04', src: '/photos/new/3_IMG_7980.jpeg', category: 'christmas', title: 'Winter Starlight · 04', kicker: 'Starlight · Wishes', description: 'Flowing northern lights above, and our favorite moments beside us.', downloadName: 'wonderland-photo-04.jpg', portrait: true },
+  { id: 'memory-05', src: '/photos/new/4_IMG_7979.jpeg', category: 'nature', title: 'Winter Starlight · 05', kicker: 'Glow · Memory', description: 'Warm amber light meets winter blue, every frame like cinema.', downloadName: 'wonderland-photo-05.jpg', portrait: true },
+  { id: 'memory-06', src: '/photos/new/5_IMG_7984.jpeg', category: 'nature', title: 'Winter Starlight · 06', kicker: 'Winter · Prelude', description: 'Sealing the warmth of this moment to revisit every winter ahead.', downloadName: 'wonderland-photo-06.jpg', portrait: true },
+  { id: 'memory-07', src: '/photos/new/6_IMG_7983.jpeg', category: 'nature', title: 'Winter Starlight · 07', kicker: 'Aurora · Wonderland', description: 'Following the tree’s starry orbit into our own winter fairytale.', downloadName: 'wonderland-photo-07.jpg', portrait: true },
+  { id: 'memory-08', src: '/photos/new/7_IMG_7982.jpeg', category: 'nature', title: 'Winter Starlight · 08', kicker: 'Year’s End · Joy', description: 'May every gentle blessing and stroke of luck arrive right on time this Christmas Eve.', downloadName: 'wonderland-photo-08.jpg', portrait: true },
 ];
 
 export function createGallery({ onCapture, onOpen, onClose, onItemsChange, onViewerChange, onReturnToTree }) {
@@ -36,7 +36,7 @@ export function createGallery({ onCapture, onOpen, onClose, onItemsChange, onVie
     const card = document.createElement('button');
     card.type = 'button';
     card.className = `photo-card${item.portrait ? ' portrait' : ''}`;
-    card.setAttribute('aria-label', `放大照片：${item.title}`);
+    card.setAttribute('aria-label', `Zoom photo: ${item.title}`);
     const imageWrap = document.createElement('span');
     imageWrap.className = 'photo-card-image';
     const image = document.createElement('img');
@@ -68,7 +68,7 @@ export function createGallery({ onCapture, onOpen, onClose, onItemsChange, onVie
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = `film-thumb${idx === viewerIndex ? ' active' : ''}`;
-      btn.setAttribute('aria-label', `切换到第 ${idx + 1} 张：${item.title}`);
+      btn.setAttribute('aria-label', `Switch to photo ${idx + 1}: ${item.title}`);
       const img = document.createElement('img');
       img.src = item.src;
       img.alt = item.title;
@@ -93,13 +93,13 @@ export function createGallery({ onCapture, onOpen, onClose, onItemsChange, onVie
       const empty = document.createElement('div');
       empty.className = 'gallery-empty';
       const title = document.createElement('strong');
-      title.textContent = '第一张专属明信片，等你留下';
+      title.textContent = 'Your first custom postcard awaits';
       const copy = document.createElement('p');
-      copy.textContent = '回到会呼吸的圣诞场景，把此刻收藏到树上，或上传你的冬日照片。';
+      copy.textContent = 'Return to the living Christmas scene to capture a moment, or upload your own winter photos.';
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'gallery-action';
-      button.textContent = '拍摄第一张明信片 ＋';
+      button.textContent = 'Capture First Postcard ＋';
       button.addEventListener('click', capture);
       empty.append(title, copy, button);
       grid.append(empty);
@@ -120,7 +120,7 @@ export function createGallery({ onCapture, onOpen, onClose, onItemsChange, onVie
     }
     if (slideshowBtn) {
       slideshowBtn.classList.remove('active');
-      slideshowBtn.textContent = '自动放映 ▶';
+      slideshowBtn.textContent = 'Slideshow ▶';
     }
   }
 
@@ -131,7 +131,7 @@ export function createGallery({ onCapture, onOpen, onClose, onItemsChange, onVie
     }
     if (slideshowBtn) {
       slideshowBtn.classList.add('active');
-      slideshowBtn.textContent = '暂停放映 ❚❚';
+      slideshowBtn.textContent = 'Pause ❚❚';
     }
     slideshowTimer = setInterval(() => {
       if (viewer.hidden || gallery.hidden) {
@@ -233,9 +233,9 @@ export function createGallery({ onCapture, onOpen, onClose, onItemsChange, onVie
       id: `capture-${captureNumber}`,
       src: dataUrl,
       category: 'captures',
-      title: `我的圣诞奇境 · ${String(captureNumber).padStart(2, '0')}`,
-      kicker: '我的瞬间 · 实时 3D',
-      description: '这一刻只属于你的圣诞奇境，也已挂上树上的立体照片墙。',
+      title: `My Wonderland · ${String(captureNumber).padStart(2, '0')}`,
+      kicker: 'My Moment · Live 3D',
+      description: 'This moment belongs to your Christmas Wonderland and is now hung on the 3D tree gallery.',
       downloadName: `christmas-wonderland-${String(captureNumber).padStart(2, '0')}.jpg`,
     });
     document.getElementById('capture-count').textContent = String(captureNumber + uploadNumber);
@@ -251,14 +251,14 @@ export function createGallery({ onCapture, onOpen, onClose, onItemsChange, onVie
       if (!file.type.startsWith('image/')) return;
       const url = URL.createObjectURL(file);
       uploadNumber += 1;
-      const cleanName = file.name.replace(/\.[^.]+$/, '').slice(0, 18) || `我的冬日记忆 ${uploadNumber}`;
+      const cleanName = file.name.replace(/\.[^.]+$/, '').slice(0, 18) || `Winter Memory ${uploadNumber}`;
       items.unshift({
         id: `upload-${uploadNumber}-${Date.now()}`,
         src: url,
         category: 'captures',
         title: cleanName,
-        kicker: '我的相册 · 已挂上圣诞树',
-        description: '仅保存在当前浏览器本地，已同步挂上圣诞树立体相框。',
+        kicker: 'My Album · Hung on Tree',
+        description: 'Stored locally in your browser and synced to the 3D Christmas tree photo frames.',
         downloadName: file.name,
       });
     });
@@ -273,7 +273,7 @@ export function createGallery({ onCapture, onOpen, onClose, onItemsChange, onVie
     if (dataUrl) addCapture(dataUrl);
   }
 
-  document.getElementById('gallery-toggle').addEventListener('click', open);
+  document.getElementById('gallery-toggle')?.addEventListener('click', open);
   document.getElementById('photo-teaser')?.addEventListener('click', open);
   document.getElementById('capture-toggle').addEventListener('click', capture);
   document.getElementById('gallery-capture').addEventListener('click', capture);

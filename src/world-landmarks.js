@@ -178,11 +178,35 @@ function createSteamTrain(scene, textures) {
   let angle = 0.58;
   let boost = 0;
   const stackWorld = new THREE.Vector3();
+  const trainQuat = new THREE.Quaternion();
+  const trainEuler = new THREE.Euler(0, 0, 0, 'YXZ');
 
   return {
     engine,
     cars,
     boost() { boost = 1; },
+    findClosestCar(heroPos) {
+      let bestIdx = 1;
+      let bestDist = Infinity;
+      cars.forEach(({ mesh }, idx) => {
+        const d = Math.hypot(mesh.position.x - heroPos.x, mesh.position.z - heroPos.z);
+        if (d < bestDist) { bestDist = d; bestIdx = idx; }
+      });
+      return { index: bestIdx, distance: bestDist };
+    },
+    getRideSeat(carIdx, posOut) {
+      const car = cars[carIdx] || cars[1] || cars[0];
+      if (!car) return null;
+      posOut.copy(car.mesh.position);
+      posOut.y += carIdx === 0 ? 1.4 : 1.24;
+      car.mesh.getWorldQuaternion(trainQuat);
+      trainEuler.setFromQuaternion(trainQuat, 'YXZ');
+      const nx = car.mesh.position.x;
+      const nz = car.mesh.position.z;
+      const r = Math.max(1, Math.hypot(nx, nz));
+      const exitPos = new THREE.Vector3((nx / r) * (r + 2.4), 0.08, (nz / r) * (r + 2.4));
+      return { yaw: trainEuler.y, exitPos };
+    },
     getCameraView() {
       const ahead = angle + 0.30;
       const ex = Math.cos(angle) * TRACK_RADIUS;

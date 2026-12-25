@@ -51,7 +51,8 @@ function coverTexture(texture, aspect = FRAME_ASPECT) {
 
 export function createTreePhotos(scene, initialItems, { onTextureLoad, textures, maxAnisotropy = 16 } = {}) {
   const root = new THREE.Group();
-  root.name = '圣诞树与悬浮轨道立体照片画廊';
+  root.name = 'Christmas Tree & Sky Gallery';
+  root.visible = false;
   scene.add(root);
   const loader = new THREE.TextureLoader();
   const frames = [];
@@ -456,6 +457,10 @@ export function createTreePhotos(scene, initialItems, { onTextureLoad, textures,
       };
     },
     update(time, dt, { scatter = 0, wind = 0, pulse = 0, motionScale = 1, pixelRatio = 1 }) {
+      root.visible = false;
+      heartVfx.visible = false;
+      frames.forEach((f) => { f.visible = false; });
+      return;
       const cycle = (time * TAU) / DURATION;
       galleryMorph = damp(galleryMorph, galleryMode ? 1 : 0, 3.8, dt);
       heartWallMorph = damp(heartWallMorph, heartWallMode ? 1 : 0, 3.2, dt);
@@ -594,6 +599,7 @@ export function createTreePhotos(scene, initialItems, { onTextureLoad, textures,
       });
     },
     reset() {
+      root.visible = false;
       hoveredId = null;
       selectedId = null;
       galleryMode = false;

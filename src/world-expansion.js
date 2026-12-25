@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { TAU, makeGlowTexture, clamp } from './utils.js';
+import { TAU, makeGlowTexture, clamp, createRealisticSpruceTierGeo } from './utils.js';
 
 /**
  * Full-Scene World Expansion Landmarks (Zero extra PointLights, 60 FPS GPU-friendly):
@@ -29,25 +29,34 @@ export function createWorldExpansion(scene, textures) {
   });
   const crimsonMat = new THREE.MeshPhysicalMaterial({
     color: 0x741220,
-    roughness: 0.48,
-    metalness: 0.16,
+    roughness: 0.56,
+    metalness: 0.14,
+    bumpMap: textures.fabricBump,
+    bumpScale: 0.03,
+    sheen: 0.72,
+    sheenRoughness: 0.45,
+    sheenColor: new THREE.Color(0xc84e62),
     clearcoat: 0.28,
     clearcoatRoughness: 0.35,
   });
   const creamMat = new THREE.MeshStandardMaterial({
     color: 0xe6dcc8,
-    roughness: 0.66,
+    roughness: 0.62,
   });
   const snowMat = new THREE.MeshStandardMaterial({
-    color: 0x9cb8d2,
+    color: 0xa2bed8,
     normalMap: textures.snowNormal,
-    normalScale: new THREE.Vector2(0.85, 0.85),
-    roughness: 0.88,
+    normalScale: new THREE.Vector2(1.2, 1.2),
+    roughnessMap: textures.snowRoughness,
+    roughness: 0.82,
+    envMapIntensity: 0.85,
   });
   const woodMat = new THREE.MeshStandardMaterial({
     color: 0x5c3a24,
     map: textures.barkMap,
-    roughness: 0.88,
+    normalMap: textures.barkNormal,
+    normalScale: new THREE.Vector2(1.15, 1.15),
+    roughness: 0.86,
   });
   const warmBulbMat = new THREE.MeshStandardMaterial({
     color: 0xfff2cc,
@@ -176,7 +185,7 @@ export function createWorldExpansion(scene, textures) {
     gondolas.push(gondola);
   }
 
-  tagInteractive(ferrisGroup, 'ferris', '极光摩天轮', '点击加速旋转并绽放礼花');
+  tagInteractive(ferrisGroup, 'ferris', 'Aurora Ferris Wheel', 'Click to spin faster and launch fireworks');
   root.add(ferrisGroup);
 
   // =========================================================================
@@ -188,6 +197,8 @@ export function createWorldExpansion(scene, textures) {
   // Tiered circular base
   const cBase = new THREE.Mesh(new THREE.CylinderGeometry(3.45, 3.7, 0.42, 32), crimsonMat);
   cBase.position.y = 0.21;
+  cBase.castShadow = true;
+  cBase.receiveShadow = true;
   const cTrim = new THREE.Mesh(new THREE.TorusGeometry(3.52, 0.07, 8, 48), brassMat);
   cTrim.rotation.x = Math.PI / 2;
   cTrim.position.y = 0.42;
@@ -199,8 +210,10 @@ export function createWorldExpansion(scene, textures) {
   // Central gilded column + refined fluted royal canopy roof (no paper white dunce cap!)
   const cCenter = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.78, 3.8, 18), brassMat);
   cCenter.position.y = 2.3;
+  cCenter.castShadow = true;
   const cRoof = new THREE.Mesh(new THREE.ConeGeometry(3.88, 1.92, 24), crimsonMat);
   cRoof.position.y = 5.02;
+  cRoof.castShadow = true;
   const cRoofCrown = new THREE.Mesh(new THREE.TorusGeometry(1.95, 0.06, 8, 32), brassMat);
   cRoofCrown.rotation.x = Math.PI / 2;
   cRoofCrown.position.y = 5.02;
@@ -258,15 +271,15 @@ export function createWorldExpansion(scene, textures) {
   carouselGlow.scale.set(8.0, 8.0, 1);
   carouselGroup.add(carouselGlow);
 
-  tagInteractive(carouselGroup, 'carousel', '圣诞旋转木马', '点击奏响八音盒并加速旋转');
+  tagInteractive(carouselGroup, 'carousel', 'Christmas Carousel', 'Click to play the music box and spin faster');
   root.add(carouselGroup);
 
   // =========================================================================
   // 3. NORDIC CHRISTMAS MARKET STALLS (Right-Foreground Snow Shore)
   // =========================================================================
   const marketPositions = [
-    { x: 13.8, z: 5.4, rot: -0.95, name: '热红酒圣诞屋' },
-    { x: 14.9, z: 0.8, rot: -1.35, name: '姜饼甜点铺' },
+    { x: 13.8, z: 5.4, rot: -0.95, name: 'Mulled Wine Chalet' },
+    { x: 14.9, z: 0.8, rot: -1.35, name: 'Gingerbread Bakery' },
   ];
   marketPositions.forEach((cfg) => {
     const stall = new THREE.Group();
@@ -324,7 +337,7 @@ export function createWorldExpansion(scene, textures) {
     }
 
     stall.add(counter, backWall, roof, roofSnow, awning, warmSign, stallGlow);
-    tagInteractive(stall, 'market', cfg.name, '点击领取一杯热腾腾的圣诞热可可');
+    tagInteractive(stall, 'market', cfg.name, 'Click to enjoy a steaming cup of Christmas hot cocoa');
     root.add(stall);
   });
 
@@ -458,7 +471,7 @@ export function createWorldExpansion(scene, textures) {
   const smMom = makeSnowman(0.45, 0.35, 0.9, false);
   const smKid = makeSnowman(-0.15, 0.95, 0.58, false);
   snowmanGroup.add(smDad, smMom, smKid);
-  tagInteractive(snowmanGroup, 'snowman', '圣诞雪人家族', '点击让雪人一家欢快跳跃问好');
+  tagInteractive(snowmanGroup, 'snowman', 'Christmas Snowman Family', 'Click to make the snowman family jump and wave');
   root.add(snowmanGroup);
 
   // Crackling Stone Campfire beside Snowmen
@@ -519,7 +532,7 @@ export function createWorldExpansion(scene, textures) {
     depthWrite: false,
   }));
   campfireGroup.add(flameOuter, flameInner, fireGlow, embers);
-  tagInteractive(campfireGroup, 'campfire', '冬夜暖炉营火', '点击添柴升起漫天金色火星');
+  tagInteractive(campfireGroup, 'campfire', 'Lakeside Hearth Campfire', 'Click to stoke the fire with golden embers');
   root.add(campfireGroup);
 
   // =========================================================================
@@ -683,7 +696,7 @@ export function createWorldExpansion(scene, textures) {
   ctGlow.scale.set(5.5, 5.5, 1);
 
   clocktowerGroup.add(ctBase, ctShaft, ctRoof, ctTrim, ctSpire, clockRim, clockFace, minuteHand, hourHand, ctDoor, ctGlow);
-  tagInteractive(clocktowerGroup, 'clocktower', '北极圣诞钟楼邮局', '点击敲响午夜圣诞祈福钟声');
+  tagInteractive(clocktowerGroup, 'clocktower', 'Midnight Clock Tower Post', 'Click to chime the midnight Christmas bells');
   root.add(clocktowerGroup);
 
   // =========================================================================
@@ -724,7 +737,7 @@ export function createWorldExpansion(scene, textures) {
     wmHub.add(sail);
   }
   windmillGroup.add(wmTower, wmCap, wmTrim, wmWin, wmHub);
-  tagInteractive(windmillGroup, 'windmill', '冰晶星光风车', '点击乘风加速转动极光风叶');
+  tagInteractive(windmillGroup, 'windmill', 'Starlight Crystal Windmill', 'Click to spin the aurora crystal sails faster');
   root.add(windmillGroup);
 
   // =========================================================================
@@ -758,7 +771,7 @@ export function createWorldExpansion(scene, textures) {
   const sLamp = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6), warmBulbMat);
   sLamp.position.set(0, 1.12, 1.25);
   sleighProp.add(sBody, sBack, sTrim, sLamp);
-  tagInteractive(sleighProp, 'sleighprop', '圣诞老人礼盒雪橇', '点击洒下漫天圣诞金粉惊喜');
+  tagInteractive(sleighProp, 'sleighprop', "Santa's Gift Sleigh", 'Click to scatter a shower of golden Christmas stardust');
   root.add(sleighProp);
 
   // =========================================================================
@@ -779,19 +792,7 @@ export function createWorldExpansion(scene, textures) {
   };
   miniPineMat.customProgramCacheKey = () => 'mini-spruce-frosted-v2';
 
-  const miniBoughGeo = new THREE.ConeGeometry(1.0, 1.45, 16, 4);
-  const mbPos = miniBoughGeo.attributes.position;
-  for (let i = 0; i < mbPos.count; i += 1) {
-    const px = mbPos.getX(i);
-    const py = mbPos.getY(i);
-    const pz = mbPos.getZ(i);
-    const r = Math.hypot(px, pz);
-    const ang = Math.atan2(pz, px);
-    const low = clamp((0.45 - py) / 1.2, 0, 1);
-    const flute = 1 + (Math.sin(ang * 7) * 0.25 + Math.cos(ang * 11 + 1.1) * 0.14) * low;
-    mbPos.setXYZ(i, px * flute, py - r * r * 0.26 * low, pz * flute);
-  }
-  miniBoughGeo.computeVertexNormals();
+  const miniBoughGeo = createRealisticSpruceTierGeo({ branches: 9, seed: 317 });
 
   const miniTrunkMat = new THREE.MeshStandardMaterial({ color: 0x3b2518, map: textures.barkMap, roughness: 0.92 });
   for (let i = 0; i < 12; i += 1) {
@@ -802,16 +803,16 @@ export function createWorldExpansion(scene, textures) {
     mt.position.set(Math.cos(a) * rad, 0.02, Math.sin(a) * rad);
     const sc = 0.85 + (i % 3) * 0.22;
     mt.scale.setScalar(sc);
-    const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.17, 0.9, 8), miniTrunkMat);
-    tr.position.y = 0.45;
+    const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.17, 1.35, 8), miniTrunkMat);
+    tr.position.y = 0.68;
     mt.add(tr);
-    for (let tier = 0; tier < 5; tier += 1) {
-      const f = tier / 4;
+    for (let tier = 0; tier < 6; tier += 1) {
+      const f = tier / 5;
       const bough = new THREE.Mesh(miniBoughGeo, miniPineMat);
-      const radTier = 1.12 * (1 - f * 0.62);
-      bough.scale.set(radTier, 0.92 - f * 0.22, radTier);
-      bough.position.y = 1.08 + f * 2.25;
-      bough.rotation.y = tier * 0.88 + i * 0.5;
+      const radTier = 1.08 * (1 - f * 0.68);
+      bough.scale.set(radTier, 0.95 - f * 0.25, radTier);
+      bough.position.y = 0.92 + f * 2.48;
+      bough.rotation.y = tier * 0.95 + i * 0.5;
       mt.add(bough);
     }
     // Delicate warm micro-fairy-light garland wrapped softly around the spruce
@@ -836,6 +837,9 @@ export function createWorldExpansion(scene, textures) {
   let campfireBoost = 0;
   let windmillBoost = 0;
   let clockBoost = 0;
+  const tmpRidePos = new THREE.Vector3();
+  const tmpRideQuat = new THREE.Quaternion();
+  const tmpRideEuler = new THREE.Euler(0, 0, 0, 'YXZ');
 
   return {
     interactives,
@@ -846,6 +850,48 @@ export function createWorldExpansion(scene, textures) {
       else if (type === 'campfire') campfireBoost = 1;
       else if (type === 'windmill') windmillBoost = 1;
       else if (type === 'clocktower') clockBoost = 1;
+    },
+    findClosestSeat(type, heroPos) {
+      if (type === 'ferris') {
+        let bestIdx = 0;
+        let bestDist = Infinity;
+        gondolas.forEach((g, idx) => {
+          g.getWorldPosition(tmpRidePos);
+          const d = tmpRidePos.distanceTo(heroPos);
+          if (d < bestDist) { bestDist = d; bestIdx = idx; }
+        });
+        return bestIdx;
+      }
+      if (type === 'carousel') {
+        let bestIdx = 0;
+        let bestDist = Infinity;
+        carouselHorses.forEach(({ mesh }, idx) => {
+          mesh.getWorldPosition(tmpRidePos);
+          const d = Math.hypot(tmpRidePos.x - heroPos.x, tmpRidePos.z - heroPos.z);
+          if (d < bestDist) { bestDist = d; bestIdx = idx; }
+        });
+        return bestIdx;
+      }
+      return 0;
+    },
+    getRideSeat(type, index, posOut) {
+      if (type === 'ferris') {
+        const g = gondolas[index] || gondolas[0];
+        if (!g) return null;
+        g.getWorldPosition(posOut);
+        posOut.y -= 0.72;
+        return { yaw: ferrisGroup.rotation.y + Math.PI * 0.5, exitPos: new THREE.Vector3(17.5, 0.08, -11.4) };
+      }
+      if (type === 'carousel') {
+        const h = carouselHorses[index] || carouselHorses[0];
+        if (!h) return null;
+        h.mesh.getWorldPosition(posOut);
+        posOut.y += 0.16;
+        h.mesh.getWorldQuaternion(tmpRideQuat);
+        tmpRideEuler.setFromQuaternion(tmpRideQuat, 'YXZ');
+        return { yaw: tmpRideEuler.y, exitPos: new THREE.Vector3(-15.8, 0.08, -4.4) };
+      }
+      return null;
     },
     update(time, dt, { motionScale = 1, pulse = 0 } = {}) {
       const m = Math.max(0.1, motionScale);

@@ -23,13 +23,13 @@ export const SPELL_DURATION = 13.2;
 // the active mode's elements / sigil text (set at the start of createFiveElementsSpell, used by the canvas art)
 let CORE_KIND = 'yinyang';
 let ELEMENTS = [
-  { ch: '火', color: '#ff5a48', hex: 0xff5a48 },
-  { ch: '土', color: '#ffb64a', hex: 0xffb64a },
-  { ch: '金', color: '#ffe48a', hex: 0xffe48a },
-  { ch: '水', color: '#5cc8ff', hex: 0x5cc8ff },
-  { ch: '木', color: '#6dff9e', hex: 0x6dff9e },
+  { ch: 'FIRE', color: '#ff5a48', hex: 0xff5a48 },
+  { ch: 'EARTH', color: '#ffb64a', hex: 0xffb64a },
+  { ch: 'GOLD', color: '#ffe48a', hex: 0xffe48a },
+  { ch: 'WATER', color: '#5cc8ff', hex: 0x5cc8ff },
+  { ch: 'WOOD', color: '#6dff9e', hex: 0x6dff9e },
 ];
-let RUNE_TEXT = '五行相生 · 木生火 · 火生土 · 土生金 · 金生水 · 水生木 · 圣诞天降 · ';
+let RUNE_TEXT = 'FIVE ELEMENTS · WOOD · FIRE · EARTH · GOLD · WATER · ';
 
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const easeOut = (x) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
@@ -54,7 +54,7 @@ function canvasTex(size, draw) {
 function ringText(g, text, r, size, color, flip = false) {
   g.save();
   g.fillStyle = color;
-  g.font = `600 ${size}px "PingFang SC","Hiragino Sans GB","Microsoft YaHei",serif`;
+  g.font = `600 ${size}px "Cormorant Garamond","Manrope",Georgia,serif`;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   const chars = [...text];
@@ -194,10 +194,11 @@ function drawPentacle(g, R) {
       g.stroke();
     }
     g.fillStyle = e.color;
-    g.font = `700 ${R * 0.13}px "PingFang SC","Hiragino Sans GB","Microsoft YaHei",serif`;
+    const labelFs = R * (e.ch.length > 3 ? 0.052 : e.ch.length > 1 ? 0.078 : 0.13);
+    g.font = `700 ${labelFs}px "Manrope","Cormorant Garamond",sans-serif`;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.fillText(e.ch, 0, R * 0.006);
+    g.fillText(e.ch, 0, R * 0.004);
     g.restore();
   });
 }
@@ -278,7 +279,7 @@ function circleMaterial(map, tint, layer) {
 }
 
 // ------------------------------------------------------------------ text targets
-function textTargets(lines = ['Merry Christmas', '圣 诞 快 乐']) {
+function textTargets(lines = ['Merry Christmas', 'WINTER WONDERLAND']) {
   const cw = 1600;
   const ch = 560;
   const c = document.createElement('canvas');
@@ -292,7 +293,7 @@ function textTargets(lines = ['Merry Christmas', '圣 诞 快 乐']) {
   const fit = (font, px, text) => { let size = px; do { g.font = font.replace('{px}', size); size -= 6; } while (g.measureText(text).width > cw * 0.94 && size > 60); };
   fit('italic 700 {px}px "Cormorant Garamond","Playfair Display","Times New Roman",Georgia,serif', 210, lines[0]);
   g.fillText(lines[0], cw / 2, 190);
-  fit('700 {px}px "PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif', 150, lines[1]);
+  fit('700 {px}px "Manrope","Cormorant Garamond",sans-serif', 112, lines[1]);
   g.fillText(lines[1], cw / 2, 430);
   const data = g.getImageData(0, 0, cw, ch).data;
   const pts = [];
@@ -823,10 +824,12 @@ export function createFiveElementsSpell(scene, { fireworks, audio, mode } = {}) 
       const c = new THREE.Color(e.hex);
       const css = `rgb(${(c.r * 255) | 0},${(c.g * 255) | 0},${(c.b * 255) | 0})`;
       g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.font = `bold ${R * 1.15}px "STKaiti","KaiTi","Songti SC",serif`;
+      const runeText = String(RUNE_CH[i]);
+      const runeFs = R * (runeText.length > 3 ? 0.36 : runeText.length > 1 ? 0.56 : 1.15);
+      g.font = `700 ${runeFs}px "Manrope","Cormorant Garamond",serif`;
       g.shadowColor = css; g.shadowBlur = 26;
-      g.fillStyle = css; g.fillText(RUNE_CH[i], 0, R * 0.04);
-      g.shadowBlur = 8; g.fillStyle = '#fffaf0'; g.fillText(RUNE_CH[i], 0, R * 0.04);
+      g.fillStyle = css; g.fillText(runeText, 0, R * 0.04);
+      g.shadowBlur = 8; g.fillStyle = '#fffaf0'; g.fillText(runeText, 0, R * 0.04);
       g.lineWidth = 3; g.strokeStyle = css; g.beginPath(); g.arc(0, 0, R * 0.9, 0, TAU); g.stroke();
     });
     const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false });

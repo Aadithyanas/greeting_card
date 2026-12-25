@@ -164,6 +164,7 @@ function createSpiral() {
   const points = new THREE.Points(geometry, material);
   points.frustumCulled = false;
   points.renderOrder = 5;
+  points.visible = false;
   return { points, geometry, material, count };
 }
 

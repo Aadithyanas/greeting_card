@@ -69,12 +69,12 @@ export function createAssetPipeline(scene, renderer, { onHdrLoaded, onAssetToast
         (hdrTex) => {
           applyHdrTexture(hdrTex, false, 0.02, 0.78);
           URL.revokeObjectURL(url);
-          onAssetToast?.('真实 HDRI 环境光已生效', `已实时应用 ${file.name} 的高精度金属与冰雪反射光场`);
+          onAssetToast?.('HDRI Environment Applied', `Applied ${file.name} reflections to snow and metallic surfaces`);
         },
         undefined,
         () => {
           URL.revokeObjectURL(url);
-          onAssetToast?.('HDRI 加载失败', '请确认上传的是标准 360° Radiance (.hdr) 文件');
+          onAssetToast?.('HDRI Load Failed', 'Please upload a standard 360° Radiance (.hdr) file');
         },
       );
       return;
@@ -100,18 +100,18 @@ export function createAssetPipeline(scene, renderer, { onHdrLoaded, onAssetToast
             mixers.push(mixer);
           }
           URL.revokeObjectURL(url);
-          onAssetToast?.('高精度 3D 模型已导入', `已将 ${file.name} 实时置入圣诞奇境并自动适配光影`);
+          onAssetToast?.('3D Model Imported', `Placed ${file.name} into Christmas Wonderland with matched lighting`);
         },
         undefined,
         () => {
           URL.revokeObjectURL(url);
-          onAssetToast?.('3D 模型加载失败', '请拖入独立打包的 .glb 模型文件');
+          onAssetToast?.('3D Model Load Failed', 'Please drop a self-contained .glb model file');
         },
       );
       return;
     }
     URL.revokeObjectURL(url);
-    onAssetToast?.('不支持的文件格式', '支持直接拖入 .glb / .gltf 3D 模型或 .hdr 环境贴图');
+    onAssetToast?.('Unsupported Format', 'Drop a .glb / .gltf 3D model or .hdr environment map');
   }
 
   async function init() {

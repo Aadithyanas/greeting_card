@@ -69,6 +69,7 @@ export function createSkySpectacle(scene) {
   });
   const skyVortex = new THREE.Points(vortexGeo, vortexMat);
   skyVortex.frustumCulled = false;
+  skyVortex.visible = false;
   root.add(skyVortex);
 
   // 2. Delicate Glowing Winter Constellations (Star-Line Geometry across upper sky dome)
@@ -237,6 +238,7 @@ export function createSkySpectacle(scene) {
   });
   const fireflies = new THREE.Points(ffGeo, ffMat);
   fireflies.frustumCulled = false;
+  fireflies.visible = false;
   root.add(fireflies);
 
   return {

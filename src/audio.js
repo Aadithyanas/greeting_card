@@ -189,6 +189,18 @@ export class AudioEngine {
     } else if (kind === 'gather') {
       this.tone(1120, now, 1.15, 0.09, 'sine', this.effects, 175, pan);
       [523, 659, 784, 1046].forEach((frequency, i) => this.tone(frequency, now + 0.62 + i * 0.075, 0.85, 0.045, 'sine', this.effects, null, pan));
+    } else if (kind === 'key') {
+      this.tone(1920, now, 0.048, 0.052, 'triangle', this.effects, 2560, pan);
+      this.tone(980, now + 0.032, 0.065, 0.044, 'sine', this.effects, 1260, pan);
+      this.noise(now, 0.045, 0.055, 3600);
+    } else if (kind === 'unlock') {
+      // Padlock tumbler click-clack + shackle spring pop + crystalline unlock chord
+      this.tone(440, now, 0.058, 0.095, 'triangle', this.effects, 710, pan);
+      this.tone(1340, now + 0.045, 0.07, 0.072, 'sine', this.effects, 2040, pan);
+      this.noise(now + 0.03, 0.08, 0.08, 4200);
+      [1046.5, 1318.5, 1568, 2093].forEach((f, i) => {
+        this.tone(f, now + 0.11 + i * 0.055, 0.95, 0.052, 'sine', this.effects, null, pan);
+      });
     } else if (kind === 'star' || kind === 'gift') {
       [880, 1174, 1568, 2093].forEach((frequency, i) => this.tone(frequency, now + i * 0.065, 0.9, 0.044, 'sine', this.effects, null, pan));
     } else if (kind === 'firework') {

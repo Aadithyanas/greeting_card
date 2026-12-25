@@ -6,9 +6,9 @@ export const WEAPONS = [
   {
     id: 'frostblade',
     slot: 1,
-    name: '极光霜刃',
-    tag: '近战连斩',
-    desc: '三段冰刃连斩 · 终结旋风击飞',
+    name: 'Aurora Frostblade',
+    tag: 'Melee Combo',
+    desc: 'Triple ice-blade combo · Finisher whirlwind knockback',
     stats: { power: 84, speed: 92, range: 38 },
     cooldown: 0.28,
     accent: '#7ceeff',
@@ -17,9 +17,9 @@ export const WEAPONS = [
   {
     id: 'snowblaster',
     slot: 2,
-    name: '皇家雪炮',
-    tag: '连发冰弹',
-    desc: '高射速极地冰霜卡宾 · 精准点射压制',
+    name: 'Royal Snowblaster',
+    tag: 'Rapid Frost',
+    desc: 'High-rate polar frost carbine · Pinpoint burst suppression',
     stats: { power: 58, speed: 96, range: 82 },
     cooldown: 0.16,
     accent: '#a8f0ff',
@@ -28,9 +28,9 @@ export const WEAPONS = [
   {
     id: 'starstaff',
     slot: 3,
-    name: '极光星杖',
-    tag: '追踪星弹',
-    desc: '自动追踪星辰法球 · 命中绽放星环冲击',
+    name: 'Aurora Starstaff',
+    tag: 'Homing Orbs',
+    desc: 'Auto-tracking star orbs · Star-ring impact shockwave',
     stats: { power: 78, speed: 68, range: 90 },
     cooldown: 0.42,
     accent: '#f5d27a',
@@ -39,9 +39,9 @@ export const WEAPONS = [
   {
     id: 'fireworkrpg',
     slot: 4,
-    name: '盛典礼花炮',
-    tag: '重型礼花',
-    desc: '肩扛式礼花火箭筒 · 范围烟花爆破震荡',
+    name: 'Grand Firework RPG',
+    tag: 'Heavy Blast',
+    desc: 'Shoulder-mounted firework launcher · Area shockwave explosion',
     stats: { power: 100, speed: 42, range: 96 },
     cooldown: 0.92,
     accent: '#ff8da6',
@@ -50,15 +50,16 @@ export const WEAPONS = [
 ];
 
 const LANDMARK_POINTS = [
-  { id: 'tree', name: '圣诞圣树广场', action: '点亮星树脉冲', x: 0, z: 0, radius: 5.8, color: '#f5d27a' },
-  { id: 'gazebo', name: '极光冰晶许愿亭', action: '共鸣星盘许愿', x: -7.6, z: 6.4, radius: 4.0, color: '#7ceeff' },
-  { id: 'campfire', name: '冰湖暖炉营火', action: '添柴回复星能', x: -12.6, z: 10.6, radius: 3.6, color: '#ffb85c' },
-  { id: 'carousel', name: '圣诞旋转木马', action: '奏响旋转乐章', x: -15.0, z: -8.5, radius: 5.5, color: '#f5d27a' },
-  { id: 'ferris', name: '极光摩天轮', action: '加速摩天轮', x: 17.2, z: -15.2, radius: 6.4, color: '#f5d27a' },
-  { id: 'market', name: '北极圣诞集市', action: '点亮木屋热可可', x: 14.5, z: 9.2, radius: 5.2, color: '#ffcf7c' },
-  { id: 'clocktower', name: '午夜钟楼邮局', action: '敲响午夜金钟', x: -11.5, z: -21.8, radius: 5.2, color: '#ffe099' },
-  { id: 'windmill', name: '冰晶星光风车', action: '极光风车加速', x: 22.5, z: -6.2, radius: 5.4, color: '#9ee8ff' },
-  { id: 'palace', name: '极光水晶城堡', action: '释放城堡皇家礼花', x: 0, z: -31.5, radius: 9.0, color: '#9ee8ff' },
+  { id: 'tree', name: 'Christmas Tree Plaza', action: 'Ignite Star Tree Pulse', x: 0, z: 0, radius: 5.8, color: '#f5d27a' },
+  { id: 'gazebo', name: 'Aurora Wishing Pavilion', action: 'Resonate Star Astrolabe', x: -7.6, z: 6.4, radius: 4.0, color: '#7ceeff' },
+  { id: 'campfire', name: 'Lakeside Hearth Campfire', action: 'Tend Fire & Restore Stamina', x: -12.6, z: 10.6, radius: 3.6, color: '#ffb85c' },
+  { id: 'carousel', name: 'Christmas Carousel', action: 'Ride Christmas Carousel', x: -15.0, z: -8.5, radius: 5.8, color: '#f5d27a' },
+  { id: 'ferris', name: 'Aurora Ferris Wheel', action: 'Ride Aurora Ferris Wheel', x: 17.2, z: -15.2, radius: 6.6, color: '#f5d27a' },
+  { id: 'sleighprop', name: "Santa's Gift Sleigh", action: "Fly Santa's Sleigh", x: 8.6, z: 13.4, radius: 4.4, color: '#ffd98a' },
+  { id: 'market', name: 'North Pole Market', action: 'Serve Warm Hot Cocoa', x: 14.5, z: 9.2, radius: 5.2, color: '#ffcf7c' },
+  { id: 'clocktower', name: 'Midnight Clock Tower Post', action: 'Ring Midnight Bells', x: -11.5, z: -21.8, radius: 5.2, color: '#ffe099' },
+  { id: 'windmill', name: 'Starlight Crystal Windmill', action: 'Spin Windmill Sails', x: 22.5, z: -6.2, radius: 5.4, color: '#9ee8ff' },
+  { id: 'palace', name: 'Aurora Crystal Palace', action: 'Illuminate Crystal Palace', x: 0, z: -31.5, radius: 9.0, color: '#9ee8ff' },
 ];
 
 // Solid obstacle collision circles so hero moves cleanly around major structures
@@ -85,7 +86,7 @@ function surfaceY(x, z) {
  * melee slash VFX, projectiles, roaming Frost Crystal Golems, destructible Ice Clusters,
  * GTA third-person over-the-shoulder camera, and radar state.
  */
-export function createOpenWorldPlayer(scene, textures, { fireworks, audio, magicShow, onEvent } = {}) {
+export function createOpenWorldPlayer(scene, textures, { fireworks, audio, magicShow, expansion, train, onEvent } = {}) {
   const root = new THREE.Group();
   scene.add(root);
   const glowTex = makeGlowTexture();
@@ -738,6 +739,7 @@ export function createOpenWorldPlayer(scene, textures, { fireworks, audio, magic
   let onGround = true;
   let jumpsLeft = 2;
   const keys = { w: false, a: false, s: false, d: false, shift: false };
+  const analogMove = { x: 0, z: 0 };
   const smoothCamPos = new THREE.Vector3();
   const smoothCamTarget = new THREE.Vector3();
   const tmpVec = new THREE.Vector3();
@@ -787,7 +789,7 @@ export function createOpenWorldPlayer(scene, textures, { fireworks, audio, magic
       spawnImpactBurst(hitPos, 0xffd77e, 24, 7.8);
       fireworks?.burstAt(simT, enemy.group.position.clone().add(new THREE.Vector3(0, 2.2, 0)), 0x7ceeff, 0.55);
       audio?.play('star');
-      addScore(100, '击碎冰晶雪傀儡');
+      addScore(100, 'Shattered Ice Golem');
     } else {
       addScore(20);
     }
@@ -803,7 +805,7 @@ export function createOpenWorldPlayer(scene, textures, { fireworks, audio, magic
     fireworks?.burstAt(simT, p, c.color, 0.42);
     stamina = Math.min(100, stamina + 28);
     audio?.play('ice');
-    addScore(60, '收集极光星晶');
+    addScore(60, 'Collected Aurora Crystal');
   }
 
   function setWeapon(index) {
@@ -966,8 +968,68 @@ export function createOpenWorldPlayer(scene, textures, { fireworks, audio, magic
     return true;
   }
 
+  let activeRide = null;
+  const ridePosTmp = new THREE.Vector3();
+  const rideExitTmp = new THREE.Vector3();
+
+  function boardRide(type) {
+    if (!exploreActive) return false;
+    if (type === 'ferris' && expansion?.findClosestSeat) {
+      const idx = expansion.findClosestSeat('ferris', hero.position);
+      activeRide = {
+        id: 'ferris',
+        name: 'Aurora Ferris Wheel',
+        getSeat: (posOut) => expansion.getRideSeat('ferris', idx, posOut),
+      };
+      return true;
+    }
+    if (type === 'carousel' && expansion?.findClosestSeat) {
+      const idx = expansion.findClosestSeat('carousel', hero.position);
+      activeRide = {
+        id: 'carousel',
+        name: 'Christmas Carousel',
+        getSeat: (posOut) => expansion.getRideSeat('carousel', idx, posOut),
+      };
+      return true;
+    }
+    if (type === 'train' && train?.findClosestCar) {
+      const closest = train.findClosestCar(hero.position);
+      activeRide = {
+        id: 'train',
+        name: 'Polar Steam Train',
+        getSeat: (posOut) => train.getRideSeat(closest.index, posOut),
+      };
+      return true;
+    }
+    return false;
+  }
+
+  function exitRide(withHop = false) {
+    if (!activeRide) return false;
+    const seat = activeRide.getSeat(ridePosTmp);
+    const exitPos = seat?.exitPos || rideExitTmp.set(hero.position.x, surfaceY(hero.position.x, hero.position.z), hero.position.z);
+    hero.position.set(exitPos.x, surfaceY(exitPos.x, exitPos.z), exitPos.z);
+    activeRide = null;
+    if (withHop) {
+      velocity.y = 5.4;
+      onGround = false;
+      jumpsLeft = 1;
+      audio?.play('jump');
+    } else {
+      velocity.set(0, 0, 0);
+      onGround = true;
+      jumpsLeft = 2;
+    }
+    return true;
+  }
+
   function jump() {
-    if (!exploreActive || jumpsLeft <= 0) return;
+    if (!exploreActive) return;
+    if (activeRide) {
+      exitRide(true);
+      return;
+    }
+    if (jumpsLeft <= 0) return;
     velocity.y = jumpsLeft === 2 ? 7.6 : 6.8;
     onGround = false;
     jumpsLeft -= 1;
@@ -976,6 +1038,15 @@ export function createOpenWorldPlayer(scene, textures, { fireworks, audio, magic
   }
 
   function getNearestInteractable() {
+    if (activeRide) {
+      return { id: 'dismount', name: activeRide.name, action: 'Exit Ride (E / Space)' };
+    }
+    if (train?.findClosestCar) {
+      const tHit = train.findClosestCar(hero.position);
+      if (tHit.distance <= 5.2) {
+        return { id: 'train', name: 'Polar Steam Train', action: 'Board Polar Express' };
+      }
+    }
     let best = null;
     let bestDist = Infinity;
     LANDMARK_POINTS.forEach((lm) => {
@@ -1003,14 +1074,19 @@ export function createOpenWorldPlayer(scene, textures, { fireworks, audio, magic
       smoothCamTarget.set(hero.position.x, hero.position.y + 1.55, hero.position.z);
       setWeapon(activeWeaponIdx);
     } else {
+      activeRide = null;
       aiming = false;
       weaponWheelOpen = false;
       keys.w = keys.a = keys.s = keys.d = keys.shift = false;
+      analogMove.x = 0;
+      analogMove.z = 0;
     }
   }
 
+  let manualLookTimer = 0;
   function addLookDelta(dx, dy) {
     if (!exploreActive) return;
+    if (Math.abs(dx) + Math.abs(dy) > 0.4) manualLookTimer = 1.05;
     const sens = aiming ? 0.0022 : 0.0036;
     camYaw -= dx * sens;
     camPitch = clamp(camPitch + dy * sens, -0.22, 0.92);
@@ -1060,98 +1136,155 @@ export function createOpenWorldPlayer(scene, textures, { fireworks, audio, magic
     // --- Hero Movement & Kinematics ---
     let moveSpeed = 0;
     if (exploreActive) {
-      const moveZ = (keys.w ? 1 : 0) - (keys.s ? 1 : 0);
-      const moveX = (keys.d ? 1 : 0) - (keys.a ? 1 : 0);
-      const hasInput = moveX !== 0 || moveZ !== 0;
-
-      const sprinting = keys.shift && hasInput && !aiming && stamina > 5;
-      if (sprinting) stamina = Math.max(0, stamina - dt * 22);
-      else stamina = Math.min(100, stamina + dt * 16);
-
-      const maxSpeed = aiming ? 4.2 : sprinting ? 10.6 : 6.4;
-
-      // Camera forward flattened to XZ
-      tmpForward.set(-Math.sin(camYaw), 0, -Math.cos(camYaw)).normalize();
-      tmpRight.set(Math.cos(camYaw), 0, -Math.sin(camYaw)).normalize();
-      tmpVec.set(0, 0, 0).addScaledVector(tmpForward, moveZ).addScaledVector(tmpRight, moveX);
-      if (tmpVec.lengthSq() > 0.001) {
-        tmpVec.normalize();
-        const accel = onGround ? 14 : 5.5;
-        velocity.x = damp(velocity.x, tmpVec.x * maxSpeed, accel, dt);
-        velocity.z = damp(velocity.z, tmpVec.z * maxSpeed, accel, dt);
-
-        if (!aiming && swingAnim < 0.2) {
-          const targetYaw = Math.atan2(tmpVec.x, tmpVec.z);
-          let diff = targetYaw - facingYaw;
-          while (diff > Math.PI) diff -= TAU;
-          while (diff < -Math.PI) diff += TAU;
-          facingYaw += diff * Math.min(1, dt * 12);
+      manualLookTimer = Math.max(0, manualLookTimer - rawDt);
+      if (activeRide) {
+        const seat = activeRide.getSeat(ridePosTmp);
+        if (seat) {
+          hero.position.copy(ridePosTmp);
+          velocity.set(0, 0, 0);
+          onGround = true;
+          jumpsLeft = 2;
+          stamina = Math.min(100, stamina + dt * 20);
+          if (!aiming && seat.yaw !== undefined) {
+            let diff = seat.yaw - facingYaw;
+            while (diff > Math.PI) diff -= TAU;
+            while (diff < -Math.PI) diff += TAU;
+            facingYaw += diff * Math.min(1, dt * 10);
+          }
+          if (!aiming && manualLookTimer <= 0) {
+            const targetCamYaw = facingYaw + Math.PI;
+            let cDiff = targetCamYaw - camYaw;
+            while (cDiff > Math.PI) cDiff -= TAU;
+            while (cDiff < -Math.PI) cDiff += TAU;
+            camYaw += cDiff * Math.min(1, dt * 4.5);
+            if (activeRide.id === 'carousel') {
+              camPitch += (0.14 - camPitch) * Math.min(1, dt * 3.5);
+            }
+          }
+        } else {
+          exitRide(false);
         }
       } else {
-        const drag = onGround ? 11 : 2.5;
-        velocity.x = damp(velocity.x, 0, drag, dt);
-        velocity.z = damp(velocity.z, 0, drag, dt);
-      }
+        const keyZ = (keys.w ? 1 : 0) - (keys.s ? 1 : 0);
+        const keyX = (keys.d ? 1 : 0) - (keys.a ? 1 : 0);
+        const moveZ = clamp(keyZ + analogMove.z, -1, 1);
+        const moveX = clamp(keyX + analogMove.x, -1, 1);
+        const inputMag = Math.min(1, Math.hypot(moveX, moveZ));
+        const hasInput = inputMag > 0.05;
 
-      if (aiming) {
-        const aimYaw = Math.atan2(-Math.sin(camYaw), -Math.cos(camYaw));
-        let diff = aimYaw - facingYaw;
-        while (diff > Math.PI) diff -= TAU;
-        while (diff < -Math.PI) diff += TAU;
-        facingYaw += diff * Math.min(1, dt * 16);
-      }
+        const sprinting = keys.shift && hasInput && !aiming && stamina > 5;
+        if (sprinting) stamina = Math.max(0, stamina - dt * 22);
+        else stamina = Math.min(100, stamina + dt * 16);
 
-      // Gravity & Vertical Integration
-      velocity.y -= 20.5 * dt;
-      hero.position.x += velocity.x * dt;
-      hero.position.z += velocity.z * dt;
-      hero.position.y += velocity.y * dt;
+        const maxSpeed = (aiming ? 4.2 : sprinting ? 10.6 : 6.4) * inputMag;
 
-      // World boundary clamping (42m snowy valley radius)
-      const radial = Math.hypot(hero.position.x, hero.position.z);
-      if (radial > 42) {
-        hero.position.x = (hero.position.x / radial) * 42;
-        hero.position.z = (hero.position.z / radial) * 42;
-      }
+        // Auto-follow camera when turning left/right or moving forward so aim stays side-front
+        if (!aiming && manualLookTimer <= 0 && hasInput && moveZ >= -0.15) {
+          if (Math.abs(moveX) > 0.08) {
+            camYaw -= moveX * (moveZ > 0.25 ? 1.15 : 1.75) * dt;
+          } else if (moveZ > 0.25) {
+            let cDiff = (facingYaw + Math.PI) - camYaw;
+            while (cDiff > Math.PI) cDiff -= TAU;
+            while (cDiff < -Math.PI) cDiff += TAU;
+            camYaw += cDiff * Math.min(1, dt * 3.0);
+          }
+        }
 
-      // Smooth circle obstacle sliding
-      for (const ob of OBSTACLES) {
-        const dx = hero.position.x - ob.x;
-        const dz = hero.position.z - ob.z;
-        const dist = Math.hypot(dx, dz);
-        const minR = ob.r + 0.45;
-        if (dist < minR && dist > 0.001) {
-          hero.position.x = ob.x + (dx / dist) * minR;
-          hero.position.z = ob.z + (dz / dist) * minR;
+        // Camera forward flattened to XZ
+        tmpForward.set(-Math.sin(camYaw), 0, -Math.cos(camYaw)).normalize();
+        tmpRight.set(Math.cos(camYaw), 0, -Math.sin(camYaw)).normalize();
+        tmpVec.set(0, 0, 0).addScaledVector(tmpForward, moveZ).addScaledVector(tmpRight, moveX);
+        if (tmpVec.lengthSq() > 0.001) {
+          tmpVec.normalize();
+          const accel = onGround ? 14 : 5.5;
+          velocity.x = damp(velocity.x, tmpVec.x * maxSpeed, accel, dt);
+          velocity.z = damp(velocity.z, tmpVec.z * maxSpeed, accel, dt);
+
+          if (!aiming && swingAnim < 0.2) {
+            let targetYaw = Math.atan2(tmpVec.x, tmpVec.z);
+            if (manualLookTimer <= 0 && moveZ >= -0.15) {
+              // Keep hero angled side-front into turns rather than 90° sideways to the camera aim
+              const camAimYaw = camYaw + Math.PI;
+              const turnLead = -Math.atan2(moveX, Math.max(0.75, moveZ)) * 0.62;
+              targetYaw = camAimYaw + turnLead;
+            }
+            let diff = targetYaw - facingYaw;
+            while (diff > Math.PI) diff -= TAU;
+            while (diff < -Math.PI) diff += TAU;
+            facingYaw += diff * Math.min(1, dt * 12);
+          }
+        } else {
+          const drag = onGround ? 11 : 2.5;
+          velocity.x = damp(velocity.x, 0, drag, dt);
+          velocity.z = damp(velocity.z, 0, drag, dt);
+        }
+
+        if (aiming) {
+          const aimYaw = Math.atan2(-Math.sin(camYaw), -Math.cos(camYaw));
+          let diff = aimYaw - facingYaw;
+          while (diff > Math.PI) diff -= TAU;
+          while (diff < -Math.PI) diff += TAU;
+          facingYaw += diff * Math.min(1, dt * 16);
+        }
+
+        // Gravity & Vertical Integration
+        velocity.y -= 20.5 * dt;
+        hero.position.x += velocity.x * dt;
+        hero.position.z += velocity.z * dt;
+        hero.position.y += velocity.y * dt;
+
+        // World boundary clamping (42m snowy valley radius)
+        const radial = Math.hypot(hero.position.x, hero.position.z);
+        if (radial > 42) {
+          hero.position.x = (hero.position.x / radial) * 42;
+          hero.position.z = (hero.position.z / radial) * 42;
+        }
+
+        // Smooth circle obstacle sliding
+        for (const ob of OBSTACLES) {
+          const dx = hero.position.x - ob.x;
+          const dz = hero.position.z - ob.z;
+          const dist = Math.hypot(dx, dz);
+          const minR = ob.r + 0.45;
+          if (dist < minR && dist > 0.001) {
+            hero.position.x = ob.x + (dx / dist) * minR;
+            hero.position.z = ob.z + (dz / dist) * minR;
+          }
+        }
+
+        const groundY = surfaceY(hero.position.x, hero.position.z);
+        if (hero.position.y <= groundY) {
+          if (!onGround && velocity.y < -4) spawnSnowPuff(hero.position, 6);
+          hero.position.y = groundY;
+          velocity.y = 0;
+          onGround = true;
+          jumpsLeft = 2;
+        }
+
+        moveSpeed = Math.hypot(velocity.x, velocity.z);
+
+        // Rhythmic snow footsteps & puffs
+        if (onGround && moveSpeed > 1.2) {
+          footstepTimer -= dt * (moveSpeed > 7.5 ? 1.55 : 1.0);
+          if (footstepTimer <= 0) {
+            footstepTimer = 0.36;
+            spawnSnowPuff(hero.position, moveSpeed > 7.5 ? 3 : 2);
+            audio?.play('step');
+          }
         }
       }
 
-      const groundY = surfaceY(hero.position.x, hero.position.z);
-      if (hero.position.y <= groundY) {
-        if (!onGround && velocity.y < -4) spawnSnowPuff(hero.position, 6);
-        hero.position.y = groundY;
-        velocity.y = 0;
-        onGround = true;
-        jumpsLeft = 2;
-      }
-
-      moveSpeed = Math.hypot(velocity.x, velocity.z);
-
-      // Rhythmic snow footsteps & puffs
-      if (onGround && moveSpeed > 1.2) {
-        footstepTimer -= dt * (moveSpeed > 7.5 ? 1.55 : 1.0);
-        if (footstepTimer <= 0) {
-          footstepTimer = 0.36;
-          spawnSnowPuff(hero.position, moveSpeed > 7.5 ? 3 : 2);
-          audio?.play('step');
-        }
-      }
-
-      // --- GTA Third-Person Spring-Arm Camera ---
+      // --- GTA Third-Person Spring-Arm Camera (side-front over-the-shoulder aim) ---
       if (camera) {
-        const camDist = aiming ? 3.25 : 6.1 + clamp(moveSpeed * 0.08, 0, 0.9);
-        const sideOffset = aiming ? 0.92 : 0.56;
-        const heightOffset = aiming ? 1.72 : 2.15;
+        const camDist = aiming
+          ? 3.25
+          : activeRide?.id === 'carousel'
+            ? 5.2
+            : activeRide
+              ? 6.6
+              : 5.9 + clamp(moveSpeed * 0.08, 0, 0.9);
+        const sideOffset = aiming ? 0.92 : activeRide ? 0.68 : 0.72;
+        const heightOffset = aiming ? 1.72 : activeRide?.id === 'carousel' ? 1.68 : 2.12;
 
         const rightX = Math.cos(camYaw) * sideOffset;
         const rightZ = -Math.sin(camYaw) * sideOffset;
@@ -1557,9 +1690,18 @@ export function createOpenWorldPlayer(scene, textures, { fireworks, audio, magic
     setKey(k, down) {
       if (k in keys) keys[k] = down;
     },
+    setAnalogMove(x, z) {
+      analogMove.x = clamp(x, -1, 1);
+      analogMove.z = clamp(z, -1, 1);
+    },
     clearKeys() {
       keys.w = keys.a = keys.s = keys.d = keys.shift = false;
+      analogMove.x = 0;
+      analogMove.z = 0;
     },
+    boardRide,
+    exitRide,
+    isRiding: () => Boolean(activeRide),
     addLookDelta,
     jump,
     attack,

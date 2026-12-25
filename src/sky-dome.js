@@ -96,19 +96,29 @@ export function createSkyDome(scene, initialPreset) {
         float up = clamp(d.y, -0.15, 1.0);
         float h = clamp(up * 0.94 + 0.06, 1e-4, 1.0);
 
-        // Deep velvet midnight-sapphire dome (zero washed-out grey haze)
-        vec3 color = mix(uHorizon, uTop, pow(h, 0.48));
+        // Deep velvet midnight-sapphire dome with subtle subarctic twilight scatter
+        vec3 color = mix(uHorizon, uTop, pow(h, 0.52));
 
-        // Subtle, tightly focused silver-blue moonlight halo (never washes out whole sky)
+        // Subtle, tightly focused silver-blue moonlight halo & atmospheric crown
         float moonCos = max(1e-4, dot(d, uMoonDir));
-        color += vec3(0.08, 0.16, 0.30) * pow(moonCos, 16.0) * 0.38;
-        color += vec3(0.38, 0.56, 0.78) * pow(moonCos, 80.0) * 0.28;
+        color += vec3(0.09, 0.18, 0.34) * pow(moonCos, 12.0) * 0.42;
+        color += vec3(0.42, 0.62, 0.86) * pow(moonCos, 72.0) * 0.32;
 
         // Crisp Milky Way cosmic dust band arching overhead
         float galactic = max(1e-4, 1.0 - abs(d.x * 0.52 + d.y * 0.44 - 0.28));
         float milky = pow(galactic, 6.5) * smoothstep(0.08, 0.44, d.y);
         float dust = fbm(d.xz * 4.2 + vec2(1.4, 3.6));
         color += mix(vec3(0.04, 0.09, 0.22), vec3(0.16, 0.11, 0.28), dust) * milky * (0.45 + dust * 0.75);
+
+        // Translucent high-altitude winter mountain-wave cloud ribbons lit by moon & aurora
+        if (d.y > 0.015 && d.y < 0.42) {
+          vec2 cUv = d.xz / (d.y + 0.14) * 0.42 + vec2(uTime * 0.008, -uTime * 0.004);
+          float cloudDensity = smoothstep(0.44, 0.76, fbm(cUv * 1.45 + fbm(cUv * 0.7)));
+          float cloudBand = smoothstep(0.015, 0.09, d.y) * smoothstep(0.40, 0.12, d.y);
+          float cloudRim = pow(moonCos, 3.0) * 0.75 + 0.25;
+          vec3 cloudTint = mix(uHorizon * 1.25 + vec3(0.03, 0.06, 0.12), mix(uAuroraLow, uAuroraMid, 0.5) * 0.28 + vec3(0.12, 0.20, 0.34), cloudRim * 0.65);
+          color = mix(color, cloudTint, cloudDensity * cloudBand * 0.44);
+        }
 
         // Vivid, jewel-toned layered Aurora Borealis sweeping across visible sky (d.y = 0.04..0.55)
         if (d.y > 0.02) {

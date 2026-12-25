@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { TAU, DURATION, mulberry32, makeGlowTexture, smoothstep } from './utils.js';
+import { TAU, DURATION, mulberry32, makeGlowTexture, smoothstep, clamp, createRealisticSpruceTierGeo } from './utils.js';
 import { createSkyDome } from './sky-dome.js';
 
 const random = mulberry32(12242026);
@@ -7,7 +7,7 @@ const dummy = new THREE.Object3D();
 
 export const MOOD_PRESETS = {
   aurora: {
-    name: '极光深冬',
+    name: 'Aurora Winter',
     bg: 0x020510,
     fog: 0x040d1d,
     fogDensity: 0.0020,
@@ -30,7 +30,7 @@ export const MOOD_PRESETS = {
     exposure: 0.96,
   },
   bluehour: {
-    name: '玫瑰蓝调',
+    name: 'Rosé Dusk',
     bg: 0x080c20,
     fog: 0x141834,
     fogDensity: 0.0021,
@@ -53,7 +53,7 @@ export const MOOD_PRESETS = {
     exposure: 0.98,
   },
   moonlit: {
-    name: '银月冰霜',
+    name: 'Moonlit Frost',
     bg: 0x020816,
     fog: 0x08162c,
     fogDensity: 0.0020,
@@ -76,7 +76,7 @@ export const MOOD_PRESETS = {
     exposure: 0.97,
   },
   hearth: {
-    name: '炉火暖夜',
+    name: 'Warm Hearth',
     bg: 0x0a0712,
     fog: 0x18101c,
     fogDensity: 0.0021,
@@ -128,37 +128,41 @@ function createGroundAndSanctuary(scene, textures) {
 
   const snowUniforms = { uTime: { value: 0 }, uPulse: { value: 0 } };
   const material = new THREE.MeshStandardMaterial({
-    color: 0x3c5b7c,
-    roughness: 0.76,
-    metalness: 0.05,
+    color: 0x426486,
+    roughness: 0.70,
+    metalness: 0.06,
     normalMap: textures.snowNormal,
-    normalScale: new THREE.Vector2(1.22, 1.22),
+    normalScale: new THREE.Vector2(1.48, 1.48),
     roughnessMap: textures.snowRoughness,
-    envMapIntensity: 0.74,
+    envMapIntensity: 0.94,
   });
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = snowUniforms.uTime;
     shader.uniforms.uPulse = snowUniforms.uPulse;
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vSnowWorldPos;')
-      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvSnowWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      .replace('#include <common>', '#include <common>\nvarying vec3 vSnowWorldPos;\nvarying vec3 vSnowN;')
+      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvSnowWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvSnowN = normalize(mat3(modelMatrix) * objectNormal);');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
         uniform float uTime;
         uniform float uPulse;
         varying vec3 vSnowWorldPos;
+        varying vec3 vSnowN;
         float snowHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123); }
       `)
       .replace('#include <color_fragment>', `#include <color_fragment>
         float drift = sin(vSnowWorldPos.x * 0.32 + sin(vSnowWorldPos.z * 0.26) * 1.4) * cos(vSnowWorldPos.z * 0.30);
         float centerDist = length(vSnowWorldPos.xz);
         float warmBounce = exp(-centerDist * 0.13);
-        diffuseColor.rgb *= 0.90 + drift * 0.10;
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.76, 0.56, 0.36), warmBounce * (0.38 + uPulse * 0.16));
+        float grain = snowHash(floor(vSnowWorldPos.xz * 26.0)) * 0.08 - 0.04;
+        diffuseColor.rgb *= 0.84 + drift * 0.16 + grain;
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.80, 0.58, 0.36), warmBounce * (0.40 + uPulse * 0.16));
       `)
       .replace('#include <dithering_fragment>', `
         vec3 viewDirW = normalize(cameraPosition - vSnowWorldPos);
         float camDist = length(cameraPosition - vSnowWorldPos);
+        float snowFresnel = pow(max(1e-4, 1.0 - max(0.0, dot(normalize(vSnowN), viewDirW))), 3.4);
+        gl_FragColor.rgb += vec3(0.08, 0.20, 0.34) * snowFresnel * 0.65;
         vec3 moonL = normalize(vec3(-0.38, 0.44, -0.82));
         vec3 halfV = normalize(viewDirW + moonL);
         // Layer 1: Mid-field shimmering frost facets
@@ -186,7 +190,7 @@ function createGroundAndSanctuary(scene, textures) {
         #include <dithering_fragment>
       `);
   };
-  material.customProgramCacheKey = () => 'wonderland-ue5-snow-v6';
+  material.customProgramCacheKey = () => 'wonderland-ue5-snow-v7';
   const ground = new THREE.Mesh(geometry, material);
   ground.receiveShadow = true;
   scene.add(ground);
@@ -806,46 +810,38 @@ function createForest(scene, textures) {
     envMapIntensity: 0.65,
   });
 
-  // Organic wind sway + natural per-normal upper-bough frost dusting (zero awkward floating white cone hats!)
+  // Organic wind sway + natural upper-frond frost dusting + interior needle AO + micro-variation
   foliageMat.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = windUniforms.uTime;
     shader.uniforms.uWind = windUniforms.uWind;
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nuniform float uTime;\nuniform float uWind;\nvarying float vUpFrost;')
+      .replace('#include <common>', '#include <common>\nuniform float uTime;\nuniform float uWind;\nvarying float vUpFrost;\nvarying float vInnerAO;\nvarying vec3 vPineWorld;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-        float swayAmt = max(0.0, transformed.y + 0.5) * 0.045;
+        float swayAmt = max(0.0, length(transformed.xz) * 0.25 + transformed.y + 0.3) * 0.042;
         float phase = instanceMatrix[3][0] * 0.27 + instanceMatrix[3][2] * 0.21;
-        float gust = sin(uTime * 1.15 + phase) * 0.6 + uWind * 1.25;
+        float gust = sin(uTime * 1.15 + phase) * 0.55 + uWind * 1.25;
         transformed.x += gust * swayAmt;
         transformed.z += cos(uTime * 0.95 + phase) * swayAmt * 0.45;
-        vUpFrost = smoothstep(0.32, 0.88, normalize(objectNormal).y) * smoothstep(-0.6, 0.75, transformed.y);
+        vec4 wp = instanceMatrix * vec4(transformed, 1.0);
+        vPineWorld = wp.xyz;
+        vUpFrost = smoothstep(0.18, 0.82, normalize(objectNormal).y);
+        vInnerAO = mix(0.36, 1.14, smoothstep(0.12, 0.85, length(transformed.xz)));
       `);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vUpFrost;')
+      .replace('#include <common>', '#include <common>\nvarying float vUpFrost;\nvarying float vInnerAO;\nvarying vec3 vPineWorld;')
       .replace('#include <color_fragment>', `#include <color_fragment>
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.46, 0.64, 0.80), vUpFrost * 0.62);
+        float needleTex = fract(sin(dot(floor(vPineWorld * 14.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+        diffuseColor.rgb *= vInnerAO * (0.88 + 0.24 * needleTex);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.58, 0.74, 0.89), smoothstep(0.18, 0.88, vUpFrost + needleTex * 0.18) * 0.72);
       `);
   };
-  foliageMat.customProgramCacheKey = () => 'forest-foliage-frosted-v6';
+  foliageMat.customProgramCacheKey = () => 'forest-foliage-frosted-v8';
 
-  // Organic multi-branch irregular drooping spruce bough geometry (real boreal silhouette!)
-  const boughGeo = new THREE.ConeGeometry(1.32, 2.15, 18, 5);
-  const posAttr = boughGeo.attributes.position;
-  for (let i = 0; i < posAttr.count; i += 1) {
-    const px = posAttr.getX(i);
-    const py = posAttr.getY(i);
-    const pz = posAttr.getZ(i);
-    const r = Math.hypot(px, pz);
-    const ang = Math.atan2(pz, px);
-    const lowFactor = smoothstep(0.65, -1.05, py);
-    const branches = 1 + (Math.sin(ang * 7) * 0.28 + Math.cos(ang * 11 + 1.4) * 0.16 + Math.sin(ang * 3 + 0.5) * 0.1) * lowFactor;
-    const droop = -r * r * 0.34 * lowFactor;
-    posAttr.setXYZ(i, px * branches, py + droop, pz * branches);
-  }
-  boughGeo.computeVertexNormals();
+  const boughGeo = createRealisticSpruceTierGeo({ branches: 10, seed: 91 });
 
-  const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.08, 0.18, 1, 8), trunkMat, count);
-  const foliage = new THREE.InstancedMesh(boughGeo, foliageMat, count * 5);
+  const tiers = 7;
+  const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.07, 0.2, 1, 8), trunkMat, count);
+  const foliage = new THREE.InstancedMesh(boughGeo, foliageMat, count * tiers);
   const snow = new THREE.Group();
 
   const toneColor = new THREE.Color();
@@ -854,75 +850,105 @@ function createForest(scene, textures) {
     const rad = 28 + Math.pow(random(), 0.78) * 76;
     const x = Math.cos(angle) * rad;
     const z = Math.sin(angle) * rad;
-    const height = (4.4 + random() * 8.0) * (rad < 36 ? 0.82 : 1.05);
+    const height = (4.8 + random() * 8.4) * (rad < 36 ? 0.84 : 1.06);
     const base = groundHeight(x, z);
     const rotY = random() * TAU;
 
-    dummy.position.set(x, base + height * 0.34, z);
-    dummy.scale.set(height * 0.1, height * 0.68, height * 0.1);
+    dummy.position.set(x, base + height * 0.36, z);
+    dummy.scale.set(height * 0.095, height * 0.72, height * 0.095);
     dummy.rotation.set(0, rotY, 0);
     dummy.updateMatrix();
     trunk.setMatrixAt(i, dummy.matrix);
 
-    toneColor.setHSL(0.46 + (random() - 0.5) * 0.04, 0.44 + random() * 0.12, 0.1 + random() * 0.05);
-    for (let layer = 0; layer < 5; layer += 1) {
-      const index = i * 5 + layer;
-      const frac = layer / 4;
-      const layerRadius = height * (0.29 * (1 - frac * 0.62));
-      const y = base + height * (0.2 + frac * 0.64);
-      dummy.position.set(x + (random() - 0.5) * 0.14, y, z + (random() - 0.5) * 0.14);
-      dummy.scale.set(layerRadius, height * (0.24 - frac * 0.04), layerRadius);
-      dummy.rotation.set((random() - 0.5) * 0.06, rotY + layer * 0.92, (random() - 0.5) * 0.06);
+    toneColor.setHSL(0.45 + (random() - 0.5) * 0.045, 0.42 + random() * 0.14, 0.11 + random() * 0.055);
+    for (let layer = 0; layer < tiers; layer += 1) {
+      const index = i * tiers + layer;
+      const frac = layer / (tiers - 1);
+      const layerRadius = height * (0.28 * (1 - Math.pow(frac, 1.05) * 0.72));
+      const y = base + height * (0.15 + frac * 0.72);
+      dummy.position.set(x + (random() - 0.5) * 0.12, y, z + (random() - 0.5) * 0.12);
+      dummy.scale.set(layerRadius, height * (0.21 - frac * 0.05), layerRadius);
+      dummy.rotation.set((random() - 0.5) * 0.06, rotY + layer * 1.15, (random() - 0.5) * 0.06);
       dummy.updateMatrix();
       foliage.setMatrixAt(index, dummy.matrix);
       foliage.setColorAt(index, toneColor);
     }
   }
   foliage.instanceColor.needsUpdate = true;
+  trunk.castShadow = true;
   trunk.receiveShadow = true;
+  foliage.castShadow = true;
   foliage.receiveShadow = true;
   scene.add(trunk, foliage, snow);
   return { trunk, foliage, snow, windUniforms };
 }
 
 function createMountains(scene) {
-  const segR = 240;
-  const segD = 28;
-  const geometry = new THREE.PlaneGeometry(TAU, 112, segR, segD);
+  const segR = 420;
+  const segD = 52;
+  const geometry = new THREE.PlaneGeometry(TAU, 124, segR, segD);
   const pos = geometry.attributes.position;
 
-  // Authentic craggy ridged Norwegian fjord mountain range with subtle valley framing behind castle spire
-  const ridgeOctave = (x, y) => {
-    const n = Math.sin(x) * Math.cos(y);
-    return 1.0 - Math.abs(n);
+  // Periodic smooth value noise + soft-crested ridged multifractal in 3D cylindrical coords
+  // (avoids Nyquist sawtooth spikes along silhouettes and wraps seamlessly at 0/2π)
+  const n2 = (x, y) => {
+    const ix = Math.floor(x);
+    const iy = Math.floor(y);
+    const fx = x - ix;
+    const fy = y - iy;
+    const ux = fx * fx * fx * (fx * (fx * 6 - 15) + 10);
+    const uy = fy * fy * fy * (fy * (fy * 6 - 15) + 10);
+    const h = (px, py) => {
+      const v = Math.sin(px * 127.1 + py * 311.7) * 43758.5453;
+      return v - Math.floor(v);
+    };
+    const a = h(ix, iy);
+    const b = h(ix + 1, iy);
+    const c = h(ix, iy + 1);
+    const d = h(ix + 1, iy + 1);
+    return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
+  };
+  const fbm2 = (x, y) => (
+    0.52 * n2(x, y)
+    + 0.28 * n2(x * 2.07 + 4.1, y * 2.07 + 1.9)
+    + 0.14 * n2(x * 4.21 + 8.7, y * 4.21 + 5.3)
+    + 0.06 * n2(x * 8.1 + 13.2, y * 8.1 + 9.4)
+  );
+  const softRidge = (x, y) => {
+    const d = Math.abs(n2(x, y) * 2.0 - 1.0);
+    return 1.0 - Math.sqrt(d * d + 0.035);
   };
   const alpineHeight = (a, d) => {
-    const warp = Math.sin(a * 3.0 + d * 0.025) * 0.65;
-    const r1 = ridgeOctave(a * 4.5 + warp, d * 0.032);
-    const r2 = ridgeOctave(a * 10.5 - warp * 1.4 + 1.2, d * 0.055 + 0.8);
-    const r3 = ridgeOctave(a * 21.0 + 2.4, d * 0.095);
-    const raw = Math.pow(r1, 1.7) * 0.56 + Math.pow(r2, 2.0) * 0.30 + Math.pow(r3, 2.2) * 0.14;
-    // Gently dip right behind the castle (angle ~ 0) so the palace crown spires silhouette cleanly against aurora
-    const castleDip = 1.0 - 0.36 * Math.exp(-Math.pow(Math.sin(a * 0.5), 2) * 28.0);
+    // Seamless circular noise coordinates around the compass
+    const cx = Math.cos(a) * 2.45 + 5.2;
+    const cz = Math.sin(a) * 2.45 + 5.2;
+    const dy = d * 0.028;
+    const broadMass = 0.42 + 0.58 * fbm2(cx * 0.65 + dy * 0.4, cz * 0.65 + dy * 0.35);
+    const r1 = Math.pow(clamp(softRidge(cx * 1.15 + dy, cz * 1.15 - dy), 0, 1), 1.35);
+    const r2 = Math.pow(clamp(softRidge(cx * 2.35 + 2.7 + dy * 1.4, cz * 2.35 + 1.9), 0, 1), 1.55);
+    const r3 = fbm2(cx * 4.2 - dy, cz * 4.2 + dy);
+    const raw = broadMass * (0.62 * r1 + 0.26 * r2 * (0.35 + 0.65 * r1) + 0.12 * r3);
+    // Gentle valley saddle behind castle spire so palace crown silhouettes cleanly against aurora
+    const castleDip = 1.0 - 0.34 * Math.exp(-Math.pow(Math.sin(a * 0.5), 2) * 24.0);
     return raw * castleDip;
   };
 
   for (let i = 0; i < pos.count; i += 1) {
     const angle = pos.getX(i);
-    const depth = pos.getY(i) + 56;
-    const r = 78 + depth * 0.92;
+    const depth = pos.getY(i) + 62;
+    const r = 78 + depth * 0.94;
     const wx = Math.sin(angle) * r;
     const wz = -Math.cos(angle) * r;
-    const edgeFade = smoothstep(0, 28, depth) * (1 - smoothstep(84, 112, depth));
+    const edgeFade = smoothstep(0, 28, depth) * (1 - smoothstep(92, 124, depth));
     const ridge = alpineHeight(angle, depth);
-    const peak = Math.pow(ridge, 1.35) * 44 * edgeFade;
+    const peak = Math.pow(clamp(ridge, 0, 1), 1.18) * 52 * edgeFade;
     pos.setXYZ(i, wx, peak - 4.0, wz);
   }
   geometry.computeVertexNormals();
 
   const mountainMat = new THREE.MeshStandardMaterial({
-    color: 0x132236,
-    roughness: 0.95,
+    color: 0x16263a,
+    roughness: 0.94,
     metalness: 0.02,
     envMapIntensity: 0.34,
     side: THREE.DoubleSide,
@@ -932,24 +958,38 @@ function createMountains(scene) {
       .replace('#include <common>', '#include <common>\nvarying vec3 vMtnPos;\nvarying vec3 vMtnNormal;')
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvMtnPos = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvMtnNormal = normalize(mat3(modelMatrix) * objectNormal);');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vMtnPos;\nvarying vec3 vMtnNormal;')
+      .replace('#include <common>', `#include <common>
+        varying vec3 vMtnPos;
+        varying vec3 vMtnNormal;
+        float mtnHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123); }
+        float mtnNoise(vec2 p) {
+          vec2 i = floor(p), f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(mtnHash(i), mtnHash(i + vec2(1.0, 0.0)), f.x), mix(mtnHash(i + vec2(0.0, 1.0)), mtnHash(i + vec2(1.0, 1.0)), f.x), f.y);
+        }
+      `)
       .replace('#include <color_fragment>', `#include <color_fragment>
-        vec3 N = normalize(vMtnNormal);
-        float slope = clamp(abs(N.y), 0.0, 1.0);
-        float strata = sin(vMtnPos.y * 0.85 + sin(vMtnPos.x * 0.09 + vMtnPos.z * 0.09) * 3.2) * 0.5 + 0.5;
-        float couloir = sin(vMtnPos.x * 0.14 - vMtnPos.z * 0.11 + strata * 2.0) * 0.5 + 0.5;
-        float altSnow = smoothstep(14.0, 32.0, vMtnPos.y);
-        float snowMask = smoothstep(0.62, 0.9, slope * 0.62 + altSnow * 0.42 + couloir * 0.22);
-        vec3 basalt = mix(vec3(0.018, 0.042, 0.095), vec3(0.052, 0.095, 0.175), strata);
-        vec3 alpineSnow = mix(vec3(0.14, 0.24, 0.38), vec3(0.36, 0.50, 0.68), altSnow);
+        float rockMacro = mtnNoise(vMtnPos.xz * 0.065 + vec2(vMtnPos.y * 0.04));
+        float rockStrata = mtnNoise(vec2(vMtnPos.x * 0.14 - vMtnPos.z * 0.11, vMtnPos.y * 0.55 + rockMacro * 2.0));
+        float rockMicro = mtnNoise(vMtnPos.xz * 0.35 + vMtnPos.y * 0.28);
+        vec3 baseN = normalize(vMtnNormal);
+        vec3 cragPerturb = vec3(rockStrata - 0.5, 0.0, rockMicro - 0.5) * 0.38;
+        vec3 N = normalize(baseN + cragPerturb * (1.0 - abs(baseN.y) * 0.6));
+        float slope = clamp(N.y, 0.0, 1.0);
+        float altSnow = smoothstep(9.0, 32.0, vMtnPos.y);
+        float snowThreshold = 0.62 - altSnow * 0.22 + (rockStrata - 0.5) * 0.12;
+        float snowMask = smoothstep(snowThreshold - 0.08, snowThreshold + 0.12, slope + rockMacro * 0.10);
+        vec3 granite = mix(vec3(0.020, 0.040, 0.082), vec3(0.068, 0.108, 0.175), rockStrata * 0.68 + rockMicro * 0.32);
+        vec3 glacierSnow = mix(vec3(0.16, 0.26, 0.42), vec3(0.40, 0.54, 0.72), altSnow * 0.72 + rockMicro * 0.28);
         vec3 moonDir = normalize(vec3(-28.0, 26.0, -78.0));
-        float moonRim = smoothstep(0.28, 0.94, dot(N, moonDir)) * altSnow;
-        float baseMist = 1.0 - smoothstep(0.0, 14.0, vMtnPos.y);
-        vec3 col = mix(basalt, alpineSnow, snowMask) + vec3(0.08, 0.17, 0.30) * moonRim;
-        diffuseColor.rgb = mix(col, vec3(0.02, 0.055, 0.125), baseMist * 0.68);
+        float moonDiff = clamp(dot(N, moonDir), 0.0, 1.0);
+        float moonRim = pow(moonDiff, 1.8) * (0.2 + 0.8 * snowMask);
+        float valleyMist = 1.0 - smoothstep(0.0, 16.0, vMtnPos.y);
+        vec3 col = mix(granite, glacierSnow, snowMask) + vec3(0.09, 0.18, 0.32) * moonRim;
+        diffuseColor.rgb = mix(col, vec3(0.022, 0.058, 0.128), valleyMist * 0.76);
       `);
   };
-  mountainMat.customProgramCacheKey = () => 'wonderland-alpine-360-v7';
+  mountainMat.customProgramCacheKey = () => 'wonderland-alpine-360-v9';
   const range = new THREE.Mesh(geometry, mountainMat);
   scene.add(range);
   return range;
@@ -988,8 +1028,24 @@ function createVillage(scene, textures) {
     }),
     count,
   );
-  const roofs = new THREE.InstancedMesh(createRoofGeometry(), new THREE.MeshStandardMaterial({ color: 0x263844, roughness: 0.88 }), count);
-  const roofSnow = new THREE.InstancedMesh(createRoofGeometry(), new THREE.MeshStandardMaterial({ color: 0xcce2f0, roughness: 0.78, bumpMap: textures.snowBump, bumpScale: 0.04 }), count);
+  const roofs = new THREE.InstancedMesh(createRoofGeometry(), new THREE.MeshStandardMaterial({ color: 0x263844, roughness: 0.84 }), count);
+  const roofSnow = new THREE.InstancedMesh(
+    createRoofGeometry(),
+    new THREE.MeshStandardMaterial({
+      color: 0xcce2f0,
+      roughness: 0.72,
+      normalMap: textures.snowNormal,
+      normalScale: new THREE.Vector2(1.1, 1.1),
+      bumpMap: textures.snowBump,
+      bumpScale: 0.05,
+      envMapIntensity: 0.88,
+    }),
+    count,
+  );
+  walls.castShadow = true;
+  walls.receiveShadow = true;
+  roofs.castShadow = true;
+  roofSnow.receiveShadow = true;
   const windows = new THREE.InstancedMesh(
     new THREE.PlaneGeometry(1, 1),
     new THREE.MeshStandardMaterial({
@@ -1241,181 +1297,7 @@ function createMoon(scene) {
   return { group, moon, glow };
 }
 
-function createSnow(scene, camera) {
-  const farCount = 8600;
-  const positions = new Float32Array(farCount * 3);
-  const seeds = new Float32Array(farCount * 4);
-  for (let i = 0; i < farCount; i += 1) {
-    positions[i * 3] = (random() - 0.5) * 98;
-    positions[i * 3 + 1] = random() * 46;
-    positions[i * 3 + 2] = (random() - 0.5) * 98;
-    seeds[i * 4] = random();
-    seeds[i * 4 + 1] = random();
-    seeds[i * 4 + 2] = random();
-    seeds[i * 4 + 3] = random();
-  }
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  geometry.setAttribute('aSeed', new THREE.BufferAttribute(seeds, 4));
-  const material = new THREE.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    uniforms: { uTime: { value: 0 }, uWind: { value: 0 }, uDance: { value: 0 }, uPixelRatio: { value: 1 } },
-    vertexShader: `
-      attribute vec4 aSeed;
-      uniform float uTime, uWind, uDance, uPixelRatio;
-      varying float vAlpha;
-      varying float vSpark;
-      void main() {
-        float cycle = uTime * 0.1308996939;
-        float loopProgress = uTime / 48.0;
-        vec3 p = position;
-        float falls = 1.0 + floor(aSeed.x * 2.0);
-        p.y = mod(p.y - loopProgress * 46.0 * falls + 46.0, 46.0);
-        p.x += sin(cycle * 3.0 + aSeed.z * 20.0) * (0.4 + aSeed.y * 0.78) + uWind * (46.0 - p.y) * 0.1 + sin(cycle) * 1.1;
-        p.z += cos(cycle * 2.0 + aSeed.z * 17.0) * 0.65;
-        float spin = uDance * (sin(uTime * 0.85 + aSeed.z * 6.283) * 0.24 + 0.2);
-        float cs = cos(spin), sn = sin(spin);
-        p.xz = mat2(cs, -sn, sn, cs) * p.xz;
-        p.y += uDance * (1.0 + aSeed.y * 4.2) * (0.5 + 0.5 * sin(uTime * 1.4 + aSeed.x * 12.0));
-        vec4 mv = modelViewMatrix * vec4(p, 1.0);
-        gl_Position = projectionMatrix * mv;
-        float size = mix(0.95, 5.4, aSeed.w * aSeed.w * aSeed.w);
-        gl_PointSize = clamp(size * uPixelRatio * (22.0 / -mv.z) * (1.0 + uDance * 0.7), 0.65, 16.0);
-        float depthFade = 1.0 - smoothstep(20.0, 118.0, -mv.z);
-        vAlpha = mix(0.22, 0.88, aSeed.y) * smoothstep(0.0, 2.0, p.y) * (0.55 + 0.45 * depthFade) * (1.0 + uDance * 0.6);
-        vSpark = aSeed.z;
-      }
-    `,
-    fragmentShader: `
-      varying float vAlpha;
-      varying float vSpark;
-      void main() {
-        vec2 p = gl_PointCoord - 0.5;
-        float d = length(p);
-        float disc = smoothstep(0.5, 0.08, d);
-        float crystal = (exp(-abs(p.x) * 26.0) * exp(-abs(p.y) * 4.0) + exp(-abs(p.y) * 26.0) * exp(-abs(p.x) * 4.0)) * step(0.80, vSpark);
-        vec3 color = mix(vec3(0.78, 0.90, 1.0), vec3(1.0, 0.92, 0.72), step(0.90, vSpark) * 0.58);
-        gl_FragColor = vec4(color, (disc * 0.8 + crystal * 0.24) * vAlpha);
-      }
-    `,
-  });
-  const points = new THREE.Points(geometry, material);
-  points.frustumCulled = false;
-  scene.add(points);
-
-  const nearCount = 190;
-  const nearPositions = new Float32Array(nearCount * 3);
-  const nearSeeds = new Float32Array(nearCount * 4);
-  const nearSizes = new Float32Array(nearCount);
-  for (let i = 0; i < nearCount; i += 1) {
-    nearPositions[i * 3] = (random() - 0.5) * 22;
-    nearPositions[i * 3 + 1] = (random() - 0.5) * 14;
-    nearPositions[i * 3 + 2] = -3 - random() * 22;
-    nearSeeds[i * 4] = random();
-    nearSeeds[i * 4 + 1] = random();
-    nearSeeds[i * 4 + 2] = random();
-    nearSeeds[i * 4 + 3] = random();
-    nearSizes[i] = 3 + Math.pow(random(), 2.4) * 16;
-  }
-  const nearGeometry = new THREE.BufferGeometry();
-  nearGeometry.setAttribute('position', new THREE.BufferAttribute(nearPositions, 3));
-  nearGeometry.setAttribute('aSeed', new THREE.BufferAttribute(nearSeeds, 4));
-  nearGeometry.setAttribute('aSize', new THREE.BufferAttribute(nearSizes, 1));
-  const nearMaterial = new THREE.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    depthTest: false,
-    uniforms: { uTime: { value: 0 }, uWind: { value: 0 }, uDance: { value: 0 }, uPixelRatio: { value: 1 } },
-    vertexShader: `
-      attribute vec4 aSeed;
-      attribute float aSize;
-      uniform float uTime, uWind, uDance, uPixelRatio;
-      varying float vAlpha;
-      void main() {
-        float cycle = uTime * 0.1308996939;
-        float loopProgress = uTime / 48.0;
-        vec3 p = position;
-        p.y = mod(p.y - loopProgress * 14.0 * (1.0 + floor(aSeed.x * 2.0)) + 7.0, 14.0) - 7.0;
-        p.x += sin(cycle * 2.0 + aSeed.y * 18.0) * 0.32 + uWind * 0.28 + uDance * sin(uTime * 1.7 + aSeed.x * 9.0) * 1.4;
-        p.y += uDance * sin(uTime * 1.3 + aSeed.z * 8.0) * 1.1;
-        vec4 mv = modelViewMatrix * vec4(p, 1.0);
-        gl_Position = projectionMatrix * mv;
-        gl_PointSize = clamp(aSize * uPixelRatio * (10.0 / -mv.z) * (1.0 + uDance * 0.35), 1.0, 28.0);
-        vAlpha = (0.048 + aSeed.z * 0.15) * smoothstep(-7.0, -4.5, p.y) * smoothstep(7.0, 4.5, p.y) * (1.0 + uDance * 0.8);
-      }
-    `,
-    fragmentShader: `
-      varying float vAlpha;
-      void main() {
-        float d = length(gl_PointCoord - 0.5);
-        float soft = pow(max(1e-4, smoothstep(0.5, 0.0, d)), 1.65);
-        gl_FragColor = vec4(0.88, 0.94, 1.0, soft * vAlpha);
-      }
-    `,
-  });
-  const nearPoints = new THREE.Points(nearGeometry, nearMaterial);
-  nearPoints.frustumCulled = false;
-  nearPoints.renderOrder = 8;
-  camera.add(nearPoints);
-  scene.add(camera);
-
-  const driftCount = 1200;
-  const driftPositions = new Float32Array(driftCount * 3);
-  const driftSeeds = new Float32Array(driftCount * 4);
-  for (let i = 0; i < driftCount; i += 1) {
-    const x = (random() - 0.5) * 64;
-    const z = (random() - 0.5) * 64;
-    driftPositions[i * 3] = x;
-    driftPositions[i * 3 + 1] = groundHeight(x, z) + 0.08 + Math.pow(random(), 2) * 1.3;
-    driftPositions[i * 3 + 2] = z;
-    driftSeeds[i * 4] = random();
-    driftSeeds[i * 4 + 1] = random();
-    driftSeeds[i * 4 + 2] = random();
-    driftSeeds[i * 4 + 3] = random();
-  }
-  const driftGeometry = new THREE.BufferGeometry();
-  driftGeometry.setAttribute('position', new THREE.BufferAttribute(driftPositions, 3));
-  driftGeometry.setAttribute('aSeed', new THREE.BufferAttribute(driftSeeds, 4));
-  const driftMaterial = new THREE.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    uniforms: { uTime: { value: 0 }, uWind: { value: 0 }, uDance: { value: 0 }, uPixelRatio: { value: 1 } },
-    vertexShader: `
-      attribute vec4 aSeed;
-      uniform float uTime, uWind, uDance, uPixelRatio;
-      varying float vAlpha;
-      void main() {
-        float cycle = uTime * 0.1308996939;
-        float loopProgress = uTime / 48.0;
-        vec3 p = position;
-        p.x = mod(p.x + loopProgress * 64.0 + sin(cycle) * uWind * 1.5 + 32.0, 64.0) - 32.0;
-        p.z += sin(cycle * 2.0 + aSeed.z * 19.0) * 0.5;
-        p.y += sin(cycle * 4.0 + aSeed.y * 22.0) * 0.08;
-        float spin = uDance * 0.24 * sin(uTime + aSeed.z * 6.283);
-        float cs = cos(spin), sn = sin(spin);
-        p.xz = mat2(cs, -sn, sn, cs) * p.xz;
-        p.y += uDance * (0.4 + aSeed.y * 1.8) * (0.5 + 0.5 * sin(uTime * 1.8 + aSeed.x * 10.0));
-        vec4 mv = modelViewMatrix * vec4(p, 1.0);
-        gl_Position = projectionMatrix * mv;
-        gl_PointSize = clamp((1.2 + aSeed.w * 3.4) * uPixelRatio * (24.0 / -mv.z) * (1.0 + uDance * 0.6), 0.6, 10.0);
-        vAlpha = (0.1 + aSeed.y * 0.26) * smoothstep(65.0, 12.0, -mv.z) * (1.0 + uDance * 0.9);
-      }
-    `,
-    fragmentShader: `
-      varying float vAlpha;
-      void main() {
-        vec2 p = gl_PointCoord - 0.5;
-        float d = length(vec2(p.x * 0.52, p.y * 1.7));
-        float a = smoothstep(0.5, 0.05, d) * vAlpha;
-        gl_FragColor = vec4(0.76, 0.89, 0.98, a);
-      }
-    `,
-  });
-  const driftPoints = new THREE.Points(driftGeometry, driftMaterial);
-  driftPoints.frustumCulled = false;
-  scene.add(driftPoints);
-
+function createSnow(scene) {
   const glowTexture = makeGlowTexture();
   const mist = [];
   for (let i = 0; i < 9; i += 1) {
@@ -1435,13 +1317,7 @@ function createSnow(scene, camera) {
   }
 
   return {
-    update(time, wind, pixelRatio, dance = 0) {
-      [material, nearMaterial, driftMaterial].forEach((snowMaterial) => {
-        snowMaterial.uniforms.uTime.value = time;
-        snowMaterial.uniforms.uWind.value = wind;
-        snowMaterial.uniforms.uDance.value = dance;
-        snowMaterial.uniforms.uPixelRatio.value = pixelRatio;
-      });
+    update(time, wind) {
       const cycle = (time * TAU) / DURATION;
       mist.forEach(({ sprite, base, phase, opacity }) => {
         sprite.position.x = base.x + Math.sin(cycle + phase) * 2.0 + wind * 0.45;
@@ -1451,9 +1327,6 @@ function createSnow(scene, camera) {
     setQuality(tier) {
       const high = tier === 'high';
       const medium = tier === 'medium';
-      geometry.setDrawRange(0, high ? farCount : Math.floor(farCount * (medium ? 0.74 : 0.5)));
-      nearGeometry.setDrawRange(0, high ? nearCount : medium ? Math.floor(nearCount * 0.55) : 72);
-      driftGeometry.setDrawRange(0, high ? driftCount : Math.floor(driftCount * (medium ? 0.7 : 0.46)));
       mist.forEach(({ sprite }, index) => { sprite.visible = high || (medium ? index % 3 !== 0 : index % 2 === 0); });
     },
   };

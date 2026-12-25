@@ -75,6 +75,7 @@ class SparkPool {
     this.points = new THREE.Points(geo, this.material);
     this.points.frustumCulled = false;
     this.points.renderOrder = 5;
+    this.points.visible = false;
     parent.add(this.points);
   }
 
@@ -118,7 +119,7 @@ class SparkPool {
 
 export function createWinterFestival(scene) {
   const root = new THREE.Group();
-  root.name = '冬日节庆生命层';
+  root.name = 'Winter Festival Life Layer';
   scene.add(root);
   const glowTex = makeGlowTexture();
   const sparks = new SparkPool(root, 1400, glowTex);
@@ -599,8 +600,8 @@ export function createWinterFestival(scene) {
     ctx.textBaseline = 'middle';
     ctx.font = 'italic 600 132px "Cormorant Garamond", "Times New Roman", Georgia, serif';
     ctx.fillText('Merry Christmas', cw / 2, 128);
-    ctx.font = '600 104px "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif';
-    ctx.fillText('圣 诞 快 乐', cw / 2, 300);
+    ctx.font = '600 64px "Manrope", "Cormorant Garamond", sans-serif';
+    ctx.fillText('WINTER WONDERLAND', cw / 2, 300);
     const data = ctx.getImageData(0, 0, cw, ch).data;
     const pts = [];
     const step = 5;
@@ -764,6 +765,7 @@ export function createWinterFestival(scene) {
     });
     const pts = new THREE.Points(geo, mat);
     pts.frustumCulled = false;
+    pts.visible = false;
     root.add(pts);
     return { pts, mat, phase: k * 11.3 };
   });
@@ -937,41 +939,9 @@ export function createWinterFestival(scene) {
         thrown = false;
       }
 
-      // ---- Tree comets ----
-      const cyc = Math.floor(time / CYCLE);
-      const ct = time - cyc * CYCLE;
-      const rising = ct < RISE;
-      comets.forEach((c, ci) => {
-        const head = cometHeads[ci];
-        head.visible = rising;
-        if (!rising) return;
-        const u = ct / RISE;
-        cometAt(u, c.offset + cyc * 0.7, cometPos);
-        head.position.copy(cometPos);
-        head.scale.setScalar(0.7 + Math.sin(time * 18 + ci) * 0.12);
-        const n = Math.ceil(3 * emitScale);
-        for (let k = 0; k < n; k += 1) {
-          sparks.emit(
-            cometPos.x + (Math.random() - 0.5) * 0.12, cometPos.y + (Math.random() - 0.5) * 0.12, cometPos.z + (Math.random() - 0.5) * 0.12,
-            (Math.random() - 0.5) * 0.25, -0.15 - Math.random() * 0.2, (Math.random() - 0.5) * 0.25,
-            c.color, 0.28 + Math.random() * 0.25, 1.3 + Math.random() * 1.1, { drag: 1.2, gravity: 0.15 },
-          );
-        }
-      });
-      if (ct >= RISE && lastCometCycle !== cyc) {
-        lastCometCycle = cyc;
-        const n = Math.round(90 * emitScale);
-        for (let k = 0; k < n; k += 1) {
-          const th = Math.random() * TAU;
-          const phi = Math.acos(2 * Math.random() - 1);
-          const sp = 2 + Math.random() * 3.5;
-          sparks.emit(0, STAR_Y, 0, Math.sin(phi) * Math.cos(th) * sp, Math.cos(phi) * sp, Math.sin(phi) * Math.sin(th) * sp, comets[k % 2].color, 0.35 + Math.random() * 0.3, 1.2 + Math.random() * 1.2, { drag: 1.4, gravity: 0.9 });
-        }
-      }
-      const flashAge = ct - RISE;
-      const flash = flashAge >= 0 ? Math.exp(-flashAge * 2.6) : 0;
-      starFlash.material.opacity = flash * 0.9;
-      starFlash.scale.setScalar(2 + (1 - flash) * 9);
+      // ---- Tree comets (disabled so no stray particles appear around the growing tree) ----
+      cometHeads.forEach((head) => { head.visible = false; });
+      starFlash.material.opacity = 0;
 
       // ---- Lake ripples (launched when the comets reach the star) ----
       ripples.forEach((r) => {
@@ -1028,7 +998,7 @@ export function createWinterFestival(scene) {
         d.mat.uniforms.uStrength.value = Math.sin(Math.PI * life) ** 2 * (quality === 'low' ? 0.5 : 0.95);
         d.mat.uniforms.uTime.value = time * m;
         d.mat.uniforms.uPixelRatio.value = pixelRatio;
-        d.pts.visible = d.mat.uniforms.uStrength.value > 0.01;
+        d.pts.visible = false;
       });
 
       // ---- Carousel music notes ----

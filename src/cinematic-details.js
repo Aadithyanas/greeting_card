@@ -3,18 +3,18 @@ import { TAU, DURATION, mulberry32, makeGlowTexture, damp } from './utils.js';
 
 const BOKEH_COUNT = 150;
 const WISHES = [
-  '愿这个冬天，带你回到温暖的家。',
-  '愿新的一年，你多一点出发的勇气。',
-  '愿那些安静的心愿，都找到自己的光。',
-  '愿温暖属于你，也属于你深爱的人。',
-  '雪原之外，一场新的冒险正在等你。',
-  '愿惊奇与好奇，一路跟随你的脚步。',
-  '愿你拥有如北极星般明亮的平安。',
-  '这一刻的快乐，只为你而亮起。',
-  '愿你的梦想，终于学会飞翔。',
-  '善意走过很远，也会回到你身边。',
-  '最好的篇章，仍然等待你亲手写下。',
-  '今晚，一切心愿都有可能发生。',
+  'May this winter guide you back to a warm home.',
+  'May the new year give you courage to begin anew.',
+  'May every quiet wish find its own guiding light.',
+  'May warmth belong to you and everyone you love.',
+  'Beyond the snowy plains, a new adventure awaits.',
+  'May wonder and curiosity follow your every step.',
+  'May you find peace as bright as the North Star.',
+  'This moment of joy shines brightly just for you.',
+  'May your dreams finally learn how to fly.',
+  'Kindness travels far and always finds its way back.',
+  'The finest chapters are still waiting to be written.',
+  'Tonight, every heartfelt wish has a chance to come true.',
 ];
 
 export function createCinematicDetails(scene) {
@@ -79,6 +79,7 @@ export function createCinematicDetails(scene) {
   const bokeh = new THREE.Points(geometry, material);
   bokeh.frustumCulled = false;
   bokeh.renderOrder = 5;
+  bokeh.visible = false;
   scene.add(bokeh);
 
   // Sculpted silk-paper Nordic wishing lanterns with brass rims & flickering inner flame

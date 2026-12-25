@@ -118,6 +118,10 @@ function makeMaterials() {
     noseBlack: P({ color: 0x150c08, roughness: 0.2, clearcoat: 1 }),
     noseRed: new THREE.MeshStandardMaterial({ color: 0xff2a3a, emissive: 0xff1a2a, emissiveIntensity: 3.2, roughness: 0.25 }),
     leather: P({ color: 0x9a1426, roughness: 0.45, clearcoat: 0.6 }),
+    // Santa skin & golden spectacles
+    skin: P({ color: 0xf7cbb4, roughness: 0.58, sheen: 0.4, sheenColor: new THREE.Color(0xffdfd2) }),
+    cheek: P({ color: 0xeb787a, roughness: 0.6 }),
+    belt: P({ color: 0x161214, roughness: 0.3, metalness: 0.25 }),
     saddle: P({ color: 0x1c6a48, roughness: 0.7, sheen: 1, sheenColor: new THREE.Color(0x9affd0), sheenRoughness: 0.4, side: THREE.DoubleSide }),
     lantern: new THREE.MeshStandardMaterial({ color: 0xffd58a, emissive: 0xffb54a, emissiveIntensity: 1.6, roughness: 0.4 }),
     bulbs: new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }),
@@ -602,7 +606,7 @@ function buildRoutes() {
       const r = base(a) + grow;
       p.push(V(Math.cos(a) * r, y, Math.sin(a) * r));
     }
-    routes.orbit = { name: 'orbit', label: '星树之旅', pts: p, rings: 3, speed: 1, focusTree: true, theta0, revs: 5 };
+    routes.orbit = { name: 'orbit', label: 'Star Tree Tour', pts: p, rings: 3, speed: 1, focusTree: true, theta0, revs: 5 };
   }
   // ② Grand tour (wide, gentle)
   {
@@ -617,7 +621,7 @@ function buildRoutes() {
     p.push(V(36, 22, -32));
     ring(17.5, -15.5, 13, 16.5, 15, -0.4, -0.4 + TAU + 0.5, 26, []).forEach((v) => p.push(v));
     p.push(V(36, 17, 4));
-    routes.grand = { name: 'grand', label: '环游全景', pts: p, rings: 4, speed: 1, gallery: [galleryStart, galleryEnd] };
+    routes.grand = { name: 'grand', label: 'Grand Tour', pts: p, rings: 4, speed: 1, gallery: [galleryStart, galleryEnd] };
   }
   // ③ Fair figure-eight (wider lobes)
   {
@@ -631,16 +635,16 @@ function buildRoutes() {
       const b = 26 * Math.sin(s) * Math.cos(s);
       p.push(V(C.x + u.x * a + v.x * b, 15 + Math.sin(s) * 2.5 + Math.cos(2 * s) * 0.8, C.z + u.z * a + v.z * b));
     }
-    routes.fair = { name: 'fair', label: '游乐园', pts: p, rings: 3, speed: 0.92 };
+    routes.fair = { name: 'fair', label: 'Fairground', pts: p, rings: 3, speed: 0.92 };
   }
-  // ④ Sky photo album (high loop)
+  // ④ Moonlight Peak high panoramic loop (pure sky tour, zero photo album)
   {
     const p = [];
     for (let i = 0; i < 60; i += 1) {
       const a = (i / 60) * TAU;
       p.push(V(Math.cos(a) * 38, 28 + Math.sin(a * 2) * 3.5, -12 + Math.sin(a) * 36));
     }
-    routes.album = { name: 'album', label: '星空相册', pts: p, rings: 3, speed: 0.95, gallery: [0, p.length] };
+    routes.album = { name: 'album', label: 'Moonlight Peak', pts: p, rings: 3, speed: 0.95 };
   }
   for (const r of Object.values(routes)) {
     liftOverObstacles(r.pts);
@@ -659,22 +663,91 @@ function buildRoutes() {
     r.uOf = uOf;
     r.rollSpan = null;
     r.gallerySpan = null;
-    if (r.gallery) r.gallerySpan = r.gallery[1] >= r.pts.length ? [0, 1] : [uOf(r.pts[r.gallery[0]]), uOf(r.pts[r.gallery[1] - 1])];
   }
   return routes;
 }
 
 const SIGHTS = [
-  { name: '圣诞树', sub: '整棵树正为你闪闪发光', pos: V(0, 10, 0), r: 13.5 },
-  { name: '极光摩天轮', sub: '每一个小车厢都亮着暖灯', pos: V(17.5, 8, -15.5), r: 13 },
-  { name: '旋转木马', sub: '木马们踩着音乐一圈圈奔跑', pos: V(-15.8, 4, -9.2), r: 11 },
-  { name: '冰晶宫殿', sub: '宫殿的穹顶映着整片极光', pos: V(0, 14, -37.5), r: 22 },
-  { name: '星光钟楼', sub: '今晚的时间走得特别慢', pos: V(-11.5, 9, -21.8), r: 9 },
-  { name: '心形相册墙', sub: '我们的照片挂成了一颗心', pos: V(0, 6.3, 8.2), r: 11 },
-  { name: '风车小屋', sub: '', pos: V(22.5, 6, -6.2), r: 8 },
-  { name: '圣诞集市', sub: '热红酒和姜饼的香味飘上来了', pos: V(14.4, 2, 3), r: 12 },
-  { name: '雪人与篝火', sub: '姜饼小人们正围着篝火跳舞', pos: V(-11, 2, 9.6), r: 12 },
+  { name: 'Christmas Tree', sub: 'The entire tree is sparkling for you', pos: V(0, 10, 0), r: 13.5 },
+  { name: 'Aurora Ferris Wheel', sub: 'Every cozy cabin glows with warm lantern light', pos: V(17.5, 8, -15.5), r: 13 },
+  { name: 'Christmas Carousel', sub: 'Golden steeds dance to a winter waltz', pos: V(-15.8, 4, -9.2), r: 11 },
+  { name: 'Crystal Palace', sub: 'Its glass domes mirror the northern lights', pos: V(0, 14, -37.5), r: 22 },
+  { name: 'Starlight Clock Tower', sub: 'Time slows down on this magical night', pos: V(-11.5, 9, -21.8), r: 9 },
+  { name: 'Crystal Windmill', sub: '', pos: V(22.5, 6, -6.2), r: 8 },
+  { name: 'Christmas Market', sub: 'Warm scents of mulled wine and gingerbread drift upward', pos: V(14.4, 2, 3), r: 12 },
+  { name: 'Snowmen & Campfire', sub: 'Little snow figures gather around the crackling fire', pos: V(-11, 2, 9.6), r: 12 },
 ];
+
+// Seated 3D Santa ("Christmas Pappa") steering from the front seat & holding the reindeer reins
+function buildSanta(M) {
+  const root = new THREE.Group();
+
+  // Seated lap legs & winter boots tucked inside the sleigh front
+  for (const sx of [-1, 1]) {
+    const leg = mesh(new THREE.CapsuleGeometry(0.14, 0.36, 6, 10), M.lacquer, sx * 0.2, 0.72, -0.04, root);
+    leg.rotation.x = Math.PI / 2 - 0.12;
+  }
+
+  // Plush crimson fur-trimmed torso leaning forward into the flight
+  const torso = new THREE.Group();
+  torso.position.set(0, 0.92, -0.34);
+  torso.rotation.x = 0.14;
+  root.add(torso);
+
+  blob(M.lacquer, 0.44, 0.46, 0.34, 0, 0.24, 0, torso, 20);
+  // White fur coat trim down the front & collar capelet
+  mesh(new THREE.BoxGeometry(0.15, 0.62, 0.1), M.fur, 0, 0.2, 0.32, torso);
+  const collar = mesh(new THREE.TorusGeometry(0.28, 0.08, 10, 24), M.fur, 0, 0.56, 0.02, torso);
+  collar.rotation.x = Math.PI / 2;
+  // Black leather belt & gilded brass buckle
+  const belt = mesh(new THREE.CylinderGeometry(0.41, 0.43, 0.12, 24), M.belt, 0, 0.12, 0.01, torso);
+  belt.scale.set(1, 1, 0.78);
+  mesh(new THREE.BoxGeometry(0.18, 0.16, 0.06), M.gold, 0, 0.12, 0.35, torso);
+
+  // Coat shoulders & reaching arms toward mittens holding reins
+  const armGrp = new THREE.Group();
+  armGrp.position.set(0, 0.44, 0.08);
+  torso.add(armGrp);
+  for (const sx of [-1, 1]) {
+    blob(M.lacquer, 0.12, 0.12, 0.12, sx * 0.36, 0, 0, armGrp, 12);
+    const arm = mesh(new THREE.CylinderGeometry(0.082, 0.095, 0.66, 12), M.lacquer, sx * 0.3, -0.08, 0.32, armGrp);
+    arm.rotation.x = Math.PI / 2 - 0.12;
+    arm.rotation.z = sx * 0.18;
+  }
+
+  // Cheerful bearded head, spectacles, and crimson Santa hat with swaying pom-pom
+  const head = new THREE.Group();
+  head.position.set(0, 0.78, 0.05);
+  torso.add(head);
+
+  blob(M.skin, 0.22, 0.23, 0.21, 0, 0, 0, head, 20);
+  // Flowing snowy beard + curved handlebar mustache
+  blob(M.fur, 0.22, 0.24, 0.15, 0, -0.14, 0.14, head, 18);
+  blob(M.fur, 0.16, 0.16, 0.12, 0, -0.26, 0.16, head, 14);
+  for (const sx of [-1, 1]) {
+    const stache = blob(M.fur, 0.12, 0.055, 0.06, sx * 0.085, -0.055, 0.22, head, 12);
+    stache.rotation.z = sx * -0.24;
+    blob(M.cheek, 0.05, 0.036, 0.025, sx * 0.12, -0.01, 0.18, head, 10);
+    mesh(new THREE.SphereGeometry(0.024, 10, 8), M.eye, sx * 0.075, 0.04, 0.19, head);
+    blob(M.fur, 0.055, 0.022, 0.02, sx * 0.075, 0.082, 0.19, head, 10);
+    const lens = mesh(new THREE.TorusGeometry(0.042, 0.008, 6, 16), M.gold, sx * 0.075, 0.04, 0.205, head);
+    lens.rotation.y = sx * 0.12;
+  }
+  blob(M.cheek, 0.045, 0.038, 0.045, 0, 0.0, 0.23, head, 12); // rosy Santa nose
+  mesh(new THREE.BoxGeometry(0.045, 0.01, 0.015), M.gold, 0, 0.042, 0.208, head);
+
+  // White fur hat brim + crimson velvet crown + trailing tail & pom-pom
+  const brim = mesh(new THREE.TorusGeometry(0.21, 0.058, 10, 24), M.fur, 0, 0.13, -0.01, head);
+  brim.rotation.x = Math.PI / 2 - 0.12;
+  const crown = mesh(new THREE.ConeGeometry(0.2, 0.42, 16), M.lacquer, 0, 0.31, -0.05, head);
+  crown.rotation.x = -0.35;
+  const hatTail = new THREE.Group();
+  hatTail.position.set(0, 0.48, -0.14);
+  head.add(hatTail);
+  blob(M.fur, 0.068, 0.068, 0.068, 0, 0.02, -0.06, hatTail, 12);
+
+  return { root, torso, head, armGrp, hatTail };
+}
 
 // ---------------------------------------------------------------- main
 export function createSleighRide(scene, { onRing, onGiftLand, onLap, onSight, onFirework, onRouteChange } = {}) {
@@ -699,18 +772,20 @@ export function createSleighRide(scene, { onRing, onGiftLand, onLap, onSight, on
     return sp;
   });
 
-  // Rider's mittens holding the reins
+  // Santa seated in front holding the reins
+  const santa = buildSanta(M);
+  rig.add(santa.root);
+
+  // Rider's mittens holding the reins (aligned cleanly at the end of Santa's coat sleeves)
   const mittens = new THREE.Group();
   for (const sx of [-1, 1]) {
-    blob(M.mitten, 0.065, 0.052, 0.085, sx * 0.2, 0, 0, mittens, 16);
-    blob(M.mitten, 0.028, 0.028, 0.042, sx * 0.2 - sx * 0.055, 0.035, 0.03, mittens, 10);
-    const cuff = mesh(new THREE.CylinderGeometry(0.06, 0.065, 0.09, 16), M.fur, sx * 0.2, -0.005, -0.1, mittens);
+    blob(M.mitten, 0.068, 0.055, 0.088, sx * 0.2, 0, 0, mittens, 16);
+    blob(M.mitten, 0.03, 0.03, 0.044, sx * 0.2 - sx * 0.055, 0.035, 0.03, mittens, 10);
+    const cuff = mesh(new THREE.CylinderGeometry(0.062, 0.068, 0.095, 16), M.fur, sx * 0.2, -0.005, -0.08, mittens);
     cuff.rotation.x = Math.PI / 2;
-    const sleeve = mesh(new THREE.CylinderGeometry(0.055, 0.07, 0.5, 14), M.lacquerDark, sx * 0.23, -0.04, -0.38, mittens);
-    sleeve.rotation.x = Math.PI / 2 - 0.25;
   }
   bake(mittens);
-  mittens.position.set(0, 1.22, 0.6);
+  mittens.position.set(0, 1.24, 0.44);
   rig.add(mittens);
 
   // Reindeer team
@@ -959,28 +1034,8 @@ export function createSleighRide(scene, { onRing, onGiftLand, onLap, onSight, on
       r.grp.position.copy(p).addScaledVector(up, 0.9);
       r.grp.lookAt(tmp.copy(r.grp.position).add(t));
     }
-    // photo gallery
+    // Photo gallery disabled during Fly mode (keep only the 3D scenery & Christmas tree)
     photos.forEach((ph) => { ph.grp.visible = false; ph.used = false; });
-    if (route.gallerySpan && photoItems.length) {
-      const [a, b] = route.gallerySpan;
-      const n = Math.min(PHOTO_SLOTS, route.name === 'album' ? 12 : 8, Math.max(photoItems.length, 1) * 3);
-      for (let i = 0; i < n; i += 1) {
-        const ph = photos[i];
-        const pu = a + (b - a) * ((i + 0.5) / n);
-        const p = route.curve.getPointAt(pu % 1);
-        const t = route.curve.getTangentAt(pu % 1);
-        const lat = tmp2.crossVectors(t, up).normalize();
-        const side = i % 2 ? 1 : -1;
-        ph.base.copy(p).addScaledVector(lat, side * 5.6).addScaledVector(up, 1.4 + (i % 3) * 0.6);
-        ph.grp.position.copy(ph.base);
-        // face the approaching rider, angled slightly toward the path
-        tmp.copy(p).addScaledVector(t, -14);
-        ph.grp.lookAt(tmp);
-        ph.used = true;
-        loadPhoto(ph, photoItems[i % photoItems.length]);
-        layoutPhoto(ph);
-      }
-    }
   }
 
   // Sample a frame (position + orientation) `ahead` metres further along the current path.
@@ -1125,8 +1180,15 @@ export function createSleighRide(scene, { onRing, onGiftLand, onLap, onSight, on
       bell.position.lerpVectors(a, b, (i + 1) / 5);
       bell.position.y += Math.sin(elapsed * 14 + i) * 0.02 + 0.03;
     });
-    mittens.position.set(Math.sin(elapsed * 1.3) * 0.02, 1.22 + Math.sin(elapsed * 3.4) * 0.015, 0.6 + Math.sin(elapsed * 7.5) * 0.01);
-    mittens.rotation.x = -0.25 + Math.sin(elapsed * 7.5) * 0.04;
+    mittens.position.set(Math.sin(elapsed * 1.3) * 0.025, 1.24 + Math.sin(elapsed * 3.4) * 0.02, 0.44 + Math.sin(elapsed * 7.5) * 0.015);
+    mittens.rotation.x = -0.18 + Math.sin(elapsed * 7.5) * 0.04;
+    santa.torso.rotation.z = bank * -0.18;
+    santa.head.rotation.y = Math.sin(elapsed * 0.7) * 0.14;
+    santa.head.rotation.x = Math.sin(elapsed * 2.2) * 0.04;
+    santa.armGrp.position.y = 0.44 + Math.sin(elapsed * 3.4) * 0.016;
+    santa.armGrp.rotation.x = Math.sin(elapsed * 7.5) * 0.035;
+    santa.hatTail.rotation.z = Math.sin(elapsed * 4.8) * 0.18;
+    santa.hatTail.rotation.x = -0.08 + boost * 0.22;
   }
 
   function updateStreaks(dt) {
@@ -1178,20 +1240,8 @@ export function createSleighRide(scene, { onRing, onGiftLand, onLap, onSight, on
     }
   }
 
-  function updatePhotos(t) {
-    for (const ph of photos) {
-      ph.grp.visible = ph.used && (active || flyOut > 0);
-      if (!ph.grp.visible) continue;
-      ph.grp.position.copy(ph.base);
-      ph.grp.position.y += Math.sin(t * 0.9 + ph.phase) * 0.35;
-      ph.halo.material.opacity = 0.28 + Math.sin(t * 1.6 + ph.phase) * 0.08;
-      // sparkle dust drifting off the frame
-      if (Math.random() < 0.25) {
-        tmp.set((Math.random() - 0.5) * 3.5, (Math.random() - 0.5) * 4.5, 0.1);
-        ph.grp.localToWorld(tmp);
-        sparks.emit(tmp.x, tmp.y, tmp.z, 0, 0.25, 0, Math.random() < 0.5 ? 0xffe3a0 : 0xffb8d8, 0.14, 1.6);
-      }
-    }
+  function updatePhotos() {
+    for (const ph of photos) { ph.grp.visible = false; }
   }
 
   function updateGifts(dt) {
@@ -1238,7 +1288,7 @@ export function createSleighRide(scene, { onRing, onGiftLand, onLap, onSight, on
     let best = null;
     let bd = Infinity;
     for (const s of SIGHTS) {
-      if (onTour() && (tourS < 1.9 || s.name === '圣诞树' || s.name === '心形相册墙')) continue; // the tour narrates these itself
+      if (onTour() && (tourS < 1.9 || s.name === 'Christmas Tree')) continue; // the tour narrates these itself
       const d = rig.position.distanceTo(s.pos);
       if (d < s.r && d < bd) { bd = d; best = s; }
     }
@@ -1249,14 +1299,6 @@ export function createSleighRide(scene, { onRing, onGiftLand, onLap, onSight, on
       onSight?.(best.name, best.sub, best.pos.clone());
     }
     if (!best && lastSight && rig.position.distanceTo(lastSight.pos) > lastSight.r * 1.6) lastSight = null;
-    // entering the sky photo gallery
-    if (active && !bridge && route.gallerySpan && route.name === 'grand') {
-      const [a] = route.gallerySpan;
-      if (u >= a && u < a + 0.012 && sightCooldown <= 0) {
-        sightCooldown = 3;
-        onSight?.('星空相册', '我们的照片在夜空里一张张亮起来', null);
-      }
-    }
   }
 
   function updateFireworks(dt) {
@@ -1370,21 +1412,16 @@ export function createSleighRide(scene, { onRing, onGiftLand, onLap, onSight, on
     camPos.copy(chaseSmooth);
   }
 
-  // where the rider should be looking on the star-tree tour
+  // where the rider looks on the Star Tree tour (framed cleanly on the Christmas Tree, no heart wall)
   function tourFocus(out) {
-    if (tourS < 1.85) {
-      // between the tree's heart and the photo heart wall in front of it, so both stay framed
-      const front = smooth(0.25, 0.95, Math.max(0, rig.position.z) / 20);
-      return out.set(0, 7.2, 2.2 * front);
-    }
-    // up high: aim between the tree below and the fireworks blooming over it
+    if (tourS < 1.85) return out.set(0, 6.8, 0);
     return out.set(0, THREE.MathUtils.clamp(rig.position.y * 0.36 + 3, 7.2, 17), 0);
   }
   function tourGaze() {
-    // the tree is always on the inside of the turn; keep it framed, easing off a little on the climb
-    if (tourS < 1.75) return 1;
-    if (tourS < 3.7) return THREE.MathUtils.lerp(1, 0.93, smooth(1.75, 2.2, tourS));
-    return THREE.MathUtils.lerp(0.93, 1, smooth(3.7, 4.2, tourS));
+    // subtle glance inward while keeping Santa and the reindeer pulling ahead clearly visible
+    if (tourS < 1.75) return 0.45;
+    if (tourS < 3.7) return THREE.MathUtils.lerp(0.45, 0.32, smooth(1.75, 2.2, tourS));
+    return THREE.MathUtils.lerp(0.32, 0.45, smooth(3.7, 4.2, tourS));
   }
 
   // ---------------------------------------------------------------- API
@@ -1548,11 +1585,12 @@ export function createSleighRide(scene, { onRing, onGiftLand, onLap, onSight, on
       rig.updateMatrixWorld(true);
       rigUp.set(0, 1, 0).applyQuaternion(rig.quaternion);
       if (view === 0) {
-        // the rider naturally turns their head toward nearby sights (tree, wheel, carousel…)
+        // Default "Santa View": sit slightly behind Santa's shoulder so you clearly see Santa holding the reins
+        // and all 5 reindeer galloping ahead through the sky!
         let autoYaw = 0;
         let autoPitch = 0;
         const tour = onTour();
-        camPos.set(0, 1.85, -0.75);
+        camPos.set(0.38, 2.38, -2.18);
         rig.localToWorld(camPos);
         tmp3.set(0, 0, 1).applyQuaternion(rig.quaternion);
         const heading = Math.atan2(tmp3.x, tmp3.z);
@@ -1561,27 +1599,23 @@ export function createSleighRide(scene, { onRing, onGiftLand, onLap, onSight, on
           ? tourFocus(focusPt)
           : currentSight ? focusPt.copy(currentSight.pos) : null;
         if (focus) {
-          // angles measured in a level frame around the sleigh's heading
           tmp.subVectors(focus, camPos);
           let rel = Math.atan2(tmp.x, tmp.z) - heading;
           if (rel > Math.PI) rel -= TAU;
           if (rel < -Math.PI) rel += TAU;
-          if (tour || Math.abs(rel) < 1.9) {
-            // on the tour the rider looks out of the side of the sleigh, straight at the tree / heart wall
-            const w = tour ? tourGaze() : 0.62;
-            const lim = tour ? 1.75 : 1.4;
+          if (tour || Math.abs(rel) < 1.6) {
+            const w = tour ? tourGaze() : 0.38;
+            const lim = 0.72;
             autoYaw = THREE.MathUtils.clamp(rel, -lim, lim) * w;
-            autoPitch = THREE.MathUtils.clamp(Math.atan2(tmp.y, Math.hypot(tmp.x, tmp.z)), -0.75, 0.35) * (tour ? 0.9 : 0.5);
+            autoPitch = THREE.MathUtils.clamp(Math.atan2(tmp.y, Math.hypot(tmp.x, tmp.z)), -0.45, 0.25) * 0.45;
           }
         }
-        // the tour target turns steadily with the orbit, so a firmer follow keeps the tree centred without any jerk
-        const lookRate = tour ? 4 : 1.6;
+        const lookRate = tour ? 3.5 : 1.6;
         look.yaw = damp(look.yaw, -lookIn.x * 0.75 + autoYaw, lookRate, dt);
         look.pitch = damp(look.pitch, lookIn.y * 0.32 + autoPitch, lookRate, dt);
         camPos.y += Math.sin(elapsed * 1.3) * 0.015;
-        // level horizon: only a third of the path's climb / dive reaches the eyes
         const yaw = heading + look.yaw;
-        const pitch = look.pitch + pathPitch * 0.3 - 0.04;
+        const pitch = look.pitch + pathPitch * 0.35 - 0.10;
         camLook.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(10).add(camPos);
         rigUp.copy(up);
       } else {
@@ -1613,7 +1647,7 @@ export function createSleighRide(scene, { onRing, onGiftLand, onLap, onSight, on
       }
       camMat.lookAt(camPos, camLook, rigUp);
       camQTarget.setFromRotationMatrix(camMat);
-      const k = smooth(0, 2.4, enterT);
+      const k = smooth(0, 0.8, enterT);
       if (k < 1) {
         camera.position.lerpVectors(camFrom, camPos, k);
         camera.quaternion.slerpQuaternions(camFromQ, camQTarget, k);
