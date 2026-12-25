@@ -247,7 +247,7 @@ function createSteamTrain(scene, textures) {
 }
 
 /**
- * GRAND ILLUMINATED ICE-CRYSTAL & CHAMPAGNE-GOLD COLONNADE ARCADE (北极冰晶回廊)
+ * GRAND ILLUMINATED ICE-CRYSTAL & CHAMPAGNE-GOLD COLONNADE ARCADE (Arctic Crystal Colonnade)
  * Replaces blocky low-poly toys with 9 sweeping gothic crystal-and-gold arches,
  * hanging crystal chandeliers, and draped warm fairy-light swags curving behind the lake!
  */

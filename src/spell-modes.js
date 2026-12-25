@@ -6,17 +6,17 @@ import { createFlourish, createTapBursts } from './spell-flourish.js';
 import { createMagicCircle } from './spell-circle.js';
 
 /**
- * 秘术卷轴 · Skill modes for the heaven-fall ultimate.
+ * Arcane Scrolls · Skill modes for the heaven-fall ultimate.
  *
  * Every mode re-skins the whole cinematic (sigils, element colours, sky, beam, the words the sparks spell
  * out, the fireworks) and adds one signature set-piece that only that mode has:
  *
- *   five     五行天降  — the original: five-element circle, five dragons
- *   frost    冰封王座  — a Frozen-style snowflake blooms across the valley floor; a blizzard vortex feeds the circle
- *   starfall 星陨天穹  — a meteor storm rains on the valley, each strike blooming on the snow
- *   phoenix  炎羽凤凰  — a colossal phoenix of fire forms over the tree and beats its wings, shedding embers
- *   galaxy   银河星轨  — a spiral galaxy is born in the sky and turns above the valley
- *   heart    心之誓约  — a giant beating heart gathers from stardust while rose petals rain
+ *   five     Five Elements  — the original: five-element circle, five dragons
+ *   frost    Frost Crown  — a Frozen-style snowflake blooms across the valley floor; a blizzard vortex feeds the circle
+ *   starfall Starfall  — a meteor storm rains on the valley, each strike blooming on the snow
+ *   phoenix  Fire Phoenix  — a colossal phoenix of fire forms over the tree and beats its wings, shedding embers
+ *   galaxy   Galaxy Orbit  — a spiral galaxy is born in the sky and turns above the valley
+ *   heart    Heart Vow  — a giant beating heart gathers from stardust while rose petals rain
  */
 const TAU = Math.PI * 2;
 const C = (hex) => new THREE.Color(hex);
@@ -245,7 +245,7 @@ function groundWave(colA, colB, { width = 0.45, flicker = 0 } = {}) {
 }
 
 // =====================================================================================================
-// ❄ 冰封王座 — a blizzard condenses into a colossal ice crystal that shatters on the star:
+// ❄ Frost Crown — a blizzard condenses into a colossal ice crystal that shatters on the star:
 //   frost races over the valley floor, a crown of ice spires bursts out of the snow
 // =====================================================================================================
 function frostSignature({ root, glowTex }) {
@@ -375,7 +375,7 @@ function frostSignature({ root, glowTex }) {
 }
 
 // =====================================================================================================
-// ☄ 星陨天穹 — a constellation is drawn star by star across the sky, collapses into one blazing meteor
+// ☄ Starfall — a constellation is drawn star by star across the sky, collapses into one blazing meteor
 //   that crashes onto the tree; then the whole sky falls in a meteor storm, each strike blooming on the snow
 // =====================================================================================================
 function starfallSignature({ root, glowTex, elements }) {
@@ -569,7 +569,7 @@ function starfallSignature({ root, glowTex, elements }) {
 const _p2 = new THREE.Vector3();
 
 // =====================================================================================================
-// 🔥 炎羽凤凰 — a fire tornado spirals up round the tree and feeds a newborn sun; the sun plunges into the
+// 🔥 Fire Phoenix — a fire tornado spirals up round the tree and feeds a newborn sun; the sun plunges into the
 //   star, a ring of flame races over the snow, and a colossal phoenix unfolds from the blaze
 // =====================================================================================================
 function phoenixSignature({ root, glowTex }) {
@@ -778,7 +778,7 @@ function phoenixSignature({ root, glowTex }) {
 }
 
 // =====================================================================================================
-// 🌌 银河星轨 — the world goes dark; starlight is drawn up out of the snow into a black hole that forms in the
+// 🌌 Galaxy Orbit — the world goes dark; starlight is drawn up out of the snow into a black hole that forms in the
 //   sky, it collapses, a lance of light strikes the star, and a spiral galaxy is born overhead
 // =====================================================================================================
 function galaxySignature({ root, glowTex }) {
@@ -971,7 +971,7 @@ function galaxySignature({ root, glowTex }) {
 }
 
 // =====================================================================================================
-// 💗 心之誓约 — rose petals spiral up round the tree as heart lanterns rise; two ribbons of light (yours and
+// 💗 Heart Vow — rose petals spiral up round the tree as heart lanterns rise; two ribbons of light (yours and
 //   mine) twine up and meet in the star; a giant heart gathers and beats, each beat a pink wave over the snow
 // =====================================================================================================
 function heartSignature({ root, glowTex }) {

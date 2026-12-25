@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 /**
- * 秘术卷轴 · map-scale set pieces — each ultimate transforms the whole world on impact:
+ * Arcane Scrolls · map-scale set pieces — each ultimate transforms the whole world on impact:
  *   frost    — a colossal faceted ice dome freezes over the entire valley
  *   starfall — a zodiac wheel the size of the sky unfolds overhead and turns
  *   phoenix  — a wall of fire rises around the whole map

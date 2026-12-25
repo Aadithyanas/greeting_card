@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 
 /**
- * 秘术卷轴 · per-mode screen treatment.
+ * Arcane Scrolls · per-mode screen treatment.
  *
  * Every ultimate owns the whole screen in its own way — a different entrance transition, a different
  * "lens" while it charges, and a different full-map trigger wave that sweeps the whole frame on impact:

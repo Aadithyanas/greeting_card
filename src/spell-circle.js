@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 /**
- * 秘术卷轴 · magic circles — each romantic ultimate draws its own finely-inked sigil on the snow
+ * Arcane Scrolls · magic circles — each romantic ultimate draws its own finely-inked sigil on the snow
  * (and a small halo crown above the tree). Drawn once to a 2048² canvas: crisp lines, no overdraw.
  *   frost    — a Frozen-style snowflake that blooms across the valley floor
  *   starfall — a golden astrolabe with an eight-point star and a crescent moon

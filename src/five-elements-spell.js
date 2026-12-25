@@ -3,14 +3,14 @@ import { makeGlowTexture } from './utils.js';
 import { getSpellMode, drawEmblem, createSignature } from './spell-modes.js';
 
 /**
- * 五行天降 · Five Elements Heaven-Fall — a game-style ultimate-skill easter egg.
+ * Five Elements · Five Elements Heaven-Fall — a game-style ultimate-skill easter egg.
  *
  *  0.0s  cast: the world dims, five elemental comets shoot up from the snow around the tree
  *  0.9s  a colossal Five-Elements magic circle (Ø ~64 m) inscribes itself across the sky, layer by layer
  *  3.4s  the circle charges — runes blaze, the core condenses into a star
  *  4.1s  a pillar of light slams down onto the Christmas tree (a visible falling front + shock rings)
  *  4.6s  impact: white flash, dome shockwave, ground ring, five-colour spark explosion, firework crown
- *  5.6s  the sparks fly back together into a giant shimmering "Merry Christmas · 圣诞快乐"
+ *  5.6s  the sparks fly back together into a giant shimmering "Merry Christmas · Merry Christmas"
  * 12.5s  everything dissolves; the camera glides home
  */
 const TAU = Math.PI * 2;
@@ -19,7 +19,7 @@ const CIRCLE_R = 32;
 const TREE_TOP = 12.2;
 export const SPELL_DURATION = 13.2;
 
-// 五行: fire (south/top), earth, metal, water, wood — clockwise = the generating cycle 木→火→土→金→水
+// : fire (south/top), earth, metal, water, wood — clockwise = the generating cycle Wood->Fire->Earth->Metal->Water
 // the active mode's elements / sigil text (set at the start of createFiveElementsSpell, used by the canvas art)
 let CORE_KIND = 'yinyang';
 let ELEMENTS = [
@@ -135,7 +135,7 @@ function drawPentacle(g, R) {
   });
   g.shadowBlur = R * 0.02;
   g.shadowColor = '#ffffff';
-  // 相生 generating circle through the nodes
+  // Generating generating circle through the nodes
   g.strokeStyle = '#fff3d0';
   g.lineWidth = R * 0.012;
   g.beginPath(); g.arc(0, 0, nodeR, 0, TAU); g.stroke();
@@ -149,7 +149,7 @@ function drawPentacle(g, R) {
     g.beginPath(); g.moveTo(R * 0.035, 0); g.lineTo(-R * 0.02, -R * 0.025); g.lineTo(-R * 0.02, R * 0.025); g.closePath(); g.fill();
     g.restore();
   }
-  // 相克 overcoming star (pentagram), each edge coloured by the element it starts from
+  // Overcoming overcoming star (pentagram), each edge coloured by the element it starts from
   for (let i = 0; i < 5; i += 1) {
     const [x0, y0] = pts[i];
     const [x1, y1] = pts[(i + 2) % 5];
@@ -220,7 +220,7 @@ function drawCore(g, R) {
   }
   ring(R * 0.6, R * 0.012);
   if (CORE_KIND !== 'yinyang') { g.shadowBlur = R * 0.02; drawEmblem(g, CORE_KIND, R * 0.46); return; }
-  // 太极 yin-yang at the heart of the five elements
+  // Taiji yin-yang at the heart of the five elements
   const r = R * 0.46;
   g.shadowBlur = 0;
   g.fillStyle = 'rgba(255,246,220,0.95)';
@@ -817,7 +817,7 @@ export function createFiveElementsSpell(scene, { fireworks, audio, mode } = {}) 
   root.add(debris);
 
 
-  // ---------- giant elemental runes: 木 火 土 金 水 hover over the medallions, then slam into the core ----------
+  // ---------- giant elemental runes: hover over the medallions, then slam into the core ----------
   const RUNE_CH = M.runeChars || EL.map((e) => e.ch);
   const runes = ELEMENTS.map((e, i) => {
     const tex = canvasTex(256, (g, R) => {

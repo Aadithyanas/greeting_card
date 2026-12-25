@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 
 /**
- * 秘术卷轴 · showpieces — one bold, world-changing set piece per ultimate:
- *   frost    — 钻石星尘: tiny ice crystals rise glittering over the frozen snowflake floor
- *   starfall — 星座雪橇: a constellation sleigh pulled by star reindeer gallops across the sky
- *   phoenix  — 金焰绶带: two silk ribbons of golden flame spiral up the tree, feathers of light drift down
- *   galaxy   — 星河环: a ribbon of the Milky Way wraps around the valley and slowly turns
- *   heart    — 礼物缎带: a satin ribbon wraps the tree into a gift, ties a bow, and a rose-petal storm blows through
+ * Arcane Scrolls · showpieces — one bold, world-changing set piece per ultimate:
+ *   frost    — Diamond Stardust: tiny ice crystals rise glittering over the frozen snowflake floor
+ *   starfall — Constellation Sleigh: a constellation sleigh pulled by star reindeer gallops across the sky
+ *   phoenix  — Golden Flame Ribbons: two silk ribbons of golden flame spiral up the tree, feathers of light drift down
+ *   galaxy   — Milky Way Ring: a ribbon of the Milky Way wraps around the valley and slowly turns
+ *   heart    — Gift Ribbon: a satin ribbon wraps the tree into a gift, ties a bow, and a rose-petal storm blows through
  */
 const TAU = Math.PI * 2;
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -20,7 +20,7 @@ const END = (t) => 1 - smooth(11.4, 12.9, t);
 
 /* ---------------------------------------------------------------- frost */
 function diamondDust(root) {
-  // 钻石星尘: thousands of tiny ice crystals rise glittering from the frozen snowflake, like breath in Elsa's palace
+  // Diamond Stardust: thousands of tiny ice crystals rise glittering from the frozen snowflake, like breath in Elsa's palace
   const N = 1400; const aU = new Float32Array(N * 4);
   for (let i = 0; i < N; i += 1) aU.set([rand(), rand(), rand(), rand()], i * 4);
   const geo = new THREE.BufferGeometry();
@@ -184,7 +184,7 @@ function starSleigh(root, glowTex) {
 
 /* ---------------------------------------------------------------- phoenix */
 function flameRibbons(root) {
-  // 金焰绶带: two silk ribbons of golden flame spiral up around the tree and trail into the sky
+  // Golden Flame Ribbons: two silk ribbons of golden flame spiral up around the tree and trail into the sky
   const SEG = 360; const W = 0.7;
   const mk = (phase) => {
     const pos = []; const uv = []; const idx = [];
@@ -260,7 +260,7 @@ function flameRibbons(root) {
 
 /* ---------------------------------------------------------------- galaxy */
 function starRiver(root) {
-  // 星河环: a ribbon of the Milky Way wraps around the valley, slowly turning, studded with tiny planets of light
+  // Milky Way Ring: a ribbon of the Milky Way wraps around the valley, slowly turning, studded with tiny planets of light
   const N = 4200; const aU = new Float32Array(N * 4);
   for (let i = 0; i < N; i += 1) aU.set([rand(), rand(), rand(), rand()], i * 4);
   const geo = new THREE.BufferGeometry();

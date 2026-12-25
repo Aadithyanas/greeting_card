@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 
 /**
- * 秘术卷轴 · flourishes — a second, crisp layer of romance per ultimate, drawn as sharp billboards
+ * Arcane Scrolls · flourishes — a second, crisp layer of romance per ultimate, drawn as sharp billboards
  * (canvas-painted icons, never soft blobs, so they read clearly instead of hazing the frame):
- *   frost    — 巨大的雪花: big six-armed snowflakes drift and turn slowly through the air
- *   starfall — 许愿天灯: warm sky lanterns float up from the plaza carrying wishes
- *   phoenix  — 金蝶: golden butterflies flutter up around the tree
- *   galaxy   — 流星雨: a meteor shower streaks across the sky
- *   heart    — 爱心灯: heart lanterns rise and sway, glinting pink and gold
+ *   frost    — Giant Snowflakes: big six-armed snowflakes drift and turn slowly through the air
+ *   starfall — Wish Lanterns: warm sky lanterns float up from the plaza carrying wishes
+ *   phoenix  — Golden Butterflies: golden butterflies flutter up around the tree
+ *   galaxy   — Meteor Shower: a meteor shower streaks across the sky
+ *   heart    — Heart Lanterns: heart lanterns rise and sway, glinting pink and gold
  */
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const rand = (() => { let s = 7654321; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; })();

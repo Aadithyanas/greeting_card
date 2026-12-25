@@ -70,9 +70,9 @@ function init() {
   host.appendChild(renderer.domElement);
   renderer.domElement.setAttribute('aria-label', 'Live 3D Christmas Wonderland. Drag to orbit, scroll to zoom, click the train, Ferris wheel, snowmen, photos, and gifts, or enable your webcam for 12 hand gestures.');
 
-  // ========== 设备能力探测（macOS Retina / Apple Silicon） ==========
-  // Windows 上通常以 1x~1.5x DPR 运行；Mac Retina 是 2x，且 Safari/Chrome 的 ANGLE Metal
-  // 路径对高分辨率 + 多 MSAA + 多点光源非常敏感。这里据此选择像素预算与默认画质。
+  // ========== macOS Retina / Apple Silicon ==========
+  // Windows 1x~1.5x DPR Mac Retina 2x Safari/Chrome ANGLE Metal
+  // + MSAA +
   const gpuName = (() => {
     try {
       const gl = renderer.getContext();
@@ -85,7 +85,7 @@ function init() {
   const navPlatform = navigator.userAgentData?.platform || navigator.platform || '';
   const isMac = /mac/i.test(navPlatform) || /Macintosh/i.test(navigator.userAgent) || /Apple/i.test(gpuName);
   const isAppleSilicon = /Apple\s*M\d/i.test(gpuName);
-  // Intel/旧款 Mac 的核显更弱，默认从均衡档起步
+  // Intel/ Mac
   const isLowPowerMac = isMac && !isAppleSilicon;
 
   const scene = new THREE.Scene();
@@ -430,7 +430,7 @@ function init() {
   const photoProjection = new THREE.Vector3();
   const tooltipWorld = new THREE.Vector3();
 
-  // ========== 首屏圣诞祝福信 ==========
+  // ========== ==========
   const letterOverlay = document.getElementById('letter-overlay');
   const letterEnvelope = document.getElementById('letter-envelope');
   const envelopeSparks = document.getElementById('envelope-sparks');
@@ -760,7 +760,7 @@ function init() {
     });
   });
 
-  // ========== 专属心愿放飞弹窗 ==========
+  // ========== ==========
   const wishModal = document.getElementById('wish-modal');
   const wishInput = document.getElementById('wish-input');
   function setWishModal(open) {
@@ -812,7 +812,7 @@ function init() {
   magicDrawerToggle?.addEventListener('click', () => setMagicDock(magicDock ? magicDock.hidden : false));
   document.getElementById('dock-collapse')?.addEventListener('click', () => setMagicDock(false));
 
-  // ========== 一键电影级奇境巡游（自动穿梭 5 大核心镜头） ==========
+  // ========== 5 ==========
   const tourBtn = document.getElementById('tour-toggle');
   const tourStops = ['panorama', 'ferris', 'carousel', 'train', 'star'];
   let autoTourActive = false;
@@ -840,7 +840,7 @@ function init() {
   }
   tourBtn?.addEventListener('click', () => (autoTourActive ? stopAutoTour() : startAutoTour()));
 
-  // ========== 30 秒同步编排「圣诞奇境盛典大秀」==========
+  // ========== 30 ==========
   const grandShowBtn = document.getElementById('grand-show-toggle');
   const showStageBar = document.getElementById('show-stage-bar');
   const showStageAct = document.getElementById('show-stage-act');
@@ -966,7 +966,7 @@ function init() {
   grandShowBtn?.addEventListener('click', () => startGrandShow(false));
   showStageStop?.addEventListener('click', stopGrandShow);
 
-  // ========== 浏览器实时拖放 / 导入 .glb 3D 模型与 .hdr 环境光 ==========
+  // ========== / .glb 3D .hdr ==========
   const assetInput = document.getElementById('asset-import-input');
   document.getElementById('asset-import-btn')?.addEventListener('click', () => assetInput?.click());
   assetInput?.addEventListener('change', (e) => {
@@ -982,7 +982,7 @@ function init() {
   });
   renderer.domElement.addEventListener('pointerdown', stopAutoTour);
 
-  // ========== 底部互动探索提示条（可点击“试一下”直接触发 + 翻页切换） ==========
+  // ========== “ ” + ==========
   const quickHintBar = document.getElementById('quick-hint-bar');
   const quickHintStep = document.getElementById('quick-hint-step');
   const quickHintText = document.getElementById('quick-hint-text');
@@ -1822,7 +1822,7 @@ function init() {
   }));
   document.getElementById('camera-enable')?.addEventListener('click', () => gesture.start());
   document.getElementById('camera-close')?.addEventListener('click', () => gesture.stop());
-  // 摄像头预览：默认“仅骨骼”（隐私优先），可切换为“人物 + 骨骼”。
+  // “ ” “ + ”
   const cameraPreviewButtons = document.querySelectorAll('.camera-preview-switch [data-preview]');
   function setCameraPreview(mode) {
     const next = mode === 'person' ? 'person' : 'skeleton';
@@ -2012,23 +2012,23 @@ function init() {
     controls.autoRotate = false;
   });
 
-  // ========== 4 档画质渲染管线与实时画质胶囊 ==========
-  // 以“渲染像素预算”控制成本，而不是只看 DPR 上限：
-  //  - Mac Retina 的 CSS 分辨率本身已很高，1.0x 就是清晰原生像素；再乘 1.4/1.85 会直接压垮 GPU。
-  //  - 4K/超宽屏也能被预算自动限制，避免窗口越大越卡。
+  // ========== 4 ==========
+  // “ ” DPR
+  // - Mac Retina CSS 1.0x 1.4/1.85 GPU
+  // - 4K/
   const DPR_CAPS = {
     silicon: { ultra: 1.8, high: 1.5, medium: 1.15, low: 0.9 },
     mac: { ultra: 1.5, high: 1.25, medium: 1.0, low: 0.8 },
     default: { ultra: 1.85, high: 1.4, medium: 1.15, low: 1.0 },
   };
   const PIXEL_BUDGETS = {
-    // 动态分辨率（dynResScale）会在掉帧时先平滑降低像素数，所以这里可以把清晰度上限放得更高。
+    // dynResScale
     silicon: { ultra: 2250000, high: 1800000, medium: 1300000, low: 950000 },
     mac: { ultra: 1500000, high: 1300000, medium: 950000, low: 700000 },
     default: { ultra: 3300000, high: 2600000, medium: 1800000, low: 1100000 },
   };
-  // Mac 上任何 MSAA 的带宽成本都远高于 FXAA+CAS；用 1x CSS + FXAA + 锐化保持清晰，
-  // 这样“电影超清”也能稳定 60，而不是 2.4M 像素 + 11 灯导致的 30 帧。
+  // Mac MSAA FXAA+CAS 1x CSS + FXAA +
+  // “ ” 60 2.4M + 11 30
   const MSAA_SAMPLES = {
     silicon: { ultra: 0, high: 0, medium: 0, low: 0 },
     mac: { ultra: 0, high: 0, medium: 0, low: 0 },
@@ -2046,13 +2046,13 @@ function init() {
   const qualityPillTier = document.getElementById('quality-pill-tier');
   const qualityPillFps = document.getElementById('quality-pill-fps');
 
-  // 点光源预算：每个 MeshStandard/Physical 片元都要循环所有点光源。
-  // Mac 原生 Metal 路径下，11 个点光源足以把 1440p 从 60 帧拖到 20 帧；
-  // 因此默认只保留“树芯 + 树内暖灯 + 列车/许愿亭”5 盏，烟花/魔法/展台改由自发光+泛光贴片表达。
+  // MeshStandard/Physical
+  // Mac Metal 11 1440p 60 20
+  // “ + + / ”5 / / +
   const scenePointLights = [];
   scene.traverse((object) => { if (object.isPointLight) scenePointLights.push(object); });
-  // 所有画质档统一只用 3 盏核心点光源：避免切换画质/进入探索时改变灯光数量，
-  // 从而触发全场景 Shader 重编译造成“运行中卡顿”。装饰灯由自发光与泛光表达。
+  // 3 /
+  // Shader “ ”
   const LIGHT_ROLES = {
     ultra: { core: true, landmark: false, optional: false, fx: false, explore: false },
     high: { core: true, landmark: false, optional: false, fx: false, explore: false },
@@ -2068,7 +2068,7 @@ function init() {
     }
   }
 
-  // 动态分辨率：在降档之前先在 0.72~1.0 之间平滑调节像素预算，画面不会突然“跳档”。
+  // 0.72~1.0 “ ”
   let dynResScale = 1;
   let fastResStreak = 0;
   const DYN_RES_MIN = 0.66;
@@ -2090,7 +2090,7 @@ function init() {
     // Behind the opening letter the scene is only a soft backdrop: render it at a fraction of the
     // resolution. The bilinear upscale reads as a dreamy depth-of-field blur and costs almost nothing.
     const ratio = Math.min(nativeDpr, preset.maxDpr, budgetRatio) * letterResScale;
-    // 极小的下限防止超宽屏/5K 下分辨率掉到不可读；正常窗口不会触发。
+    // /5K
     return Math.max(0.35, Math.min(ratio, preset.maxDpr));
   }
 
@@ -2117,7 +2117,7 @@ function init() {
     applyRenderResolution(preset);
     scenePass.setSamples(preset.msaa);
     fxaa.enabled = preset.msaa === 0;
-    // 轻度 CAS 锐化始终开启：MSAA 下恢复微对比，FXAA 下抵消抗锯齿带来的发虚
+    // CAS MSAA FXAA
     filmFinish.uniforms.uSharpness.value = (preset.msaa === 0 ? 0.52 : 0.2) + (1 - dynResScale) * 0.6;
     lens.enableStreaks = preset.streaks;
     lens.enableRays = preset.rays;
@@ -2129,7 +2129,7 @@ function init() {
       moonKey.shadow.mapSize.set(shadowSize, shadowSize);
       moonKey.shadow.map?.dispose();
       moonKey.shadow.map = null;
-      // 只有阴影贴图尺寸真正变化时才重绘阴影；切换高画质/超清不触发整帧阴影 Pass，避免卡顿
+      // / Pass
       renderer.shadowMap.needsUpdate = true;
     }
     bloom.enabled = true;
@@ -2169,11 +2169,11 @@ function init() {
     if (sel) sel.value = nextTier;
     applyQuality(nextTier, true);
   });
-  // 初始档位：Apple Silicon 从 high（像素预算已限制到约 1.55M）起步；旧 Mac 从 medium 起步。
-  // 默认“电影超清”。动态分辨率（0.6~1.0）会先吸收掉帧，只有仍然明显掉帧时才自动降档。
+  // Apple Silicon high 1.55M Mac medium
+  // “ ” 0.6~1.0
   applyQuality(isLowPowerMac ? 'high' : 'ultra', false);
 
-  // ========== GTA 开放世界探索、装备轮盘、战斗与地标互动系统 ==========
+  // ========== GTA ==========
   const exploreToggle = document.getElementById('explore-toggle');
   const gtaActionHud = document.getElementById('gta-action-hud');
   const gtaWeaponBar = document.getElementById('gta-weapon-bar');
@@ -2364,7 +2364,7 @@ function init() {
     openWorld.setKey('shift', next);
   });
 
-  // ---------------- 圣诞树换装（自动轮换） ----------------
+  // ---------------- ----------------
   const TREE_THEME_ORDER = ['classic', 'ice', 'gold', 'sakura', 'aurora'];
   const treeThemeAutoEl = document.getElementById('tree-theme-auto');
   let treeThemeAuto = treeThemeAutoEl ? treeThemeAutoEl.checked : true;
@@ -2402,7 +2402,7 @@ function init() {
     }
   }
 
-  // ---------------- 五行天降 · 手势彩蛋（握拳画圈 → 张开五指） ----------------
+  // ---------------- Five Elements · → ----------------
   const spellFx = (() => {
     const wrap = document.createElement('div');
     wrap.id = 'spell-fx';
@@ -2560,7 +2560,7 @@ function init() {
   let okPhotoArmed = false;
   let SPELL_FW = spell.getPalette();
   let lastStrikeSound = -1;
-  // ---- 秘术卷轴: pick which ultimate the fist-circle gesture (and X) unleashes
+  // ---- Arcane Scrolls: pick which ultimate the fist-circle gesture (and X) unleashes
   function applySpellModeUi() {
     const M = spell.mode;
     const card = spellFx.card;
@@ -2774,7 +2774,7 @@ function init() {
     setTreeTheme(TREE_THEME_ORDER[(i + 1) % TREE_THEME_ORDER.length]);
   }
 
-  // ---------------- 圣诞雪橇 · 环游夜空 ----------------
+  // ---------------- Santa Sleigh · ----------------
   const sleighHud = document.getElementById('sleigh-hud');
   const sleighVignette = document.getElementById('sleigh-vignette');
   const sleighBanner = document.getElementById('sleigh-banner');
@@ -3041,7 +3041,7 @@ function init() {
     bounce.intensity = damp(bounce.intensity, moodTargets.warmIntensity + state.pulse * 8, 3.5, dt);
     lens.compositeUniforms.uStreakTint.value.lerp(moodTargets.streakTint, moodLerp);
     baseExposure = seeking ? moodTargets.exposure : damp(baseExposure, moodTargets.exposure, 2.2, dt);
-    // 秘术卷轴: signature ultimates relight the whole world in their own colours
+    // Arcane Scrolls: signature ultimates relight the whole world in their own colours
     const msr = spell.isActive() && spell.getModeScreen ? spell.getModeScreen() : null;
     if (msr && msr.relight && msr.relight.k > 0.001) {
       const R = msr.relight; const k = R.k;
@@ -3216,7 +3216,7 @@ function init() {
     return frameEMA;
   };
 
-  // ---- 奇境中枢：帧率读数 + 迷你曲线 ----
+  // ---- Wonderland Hub + ----
   const hubFps = document.getElementById('hub-fps');
   const hubToggleEl = document.getElementById('settings-toggle');
   const perfRes = document.getElementById('perf-res');
@@ -3301,8 +3301,8 @@ function init() {
     const rawMs = Math.min(rawDt * 1000, 250);
     frameJitter = frameJitter * 0.92 + Math.abs(rawMs - frameEMA) * 0.08;
     frameEMA = frameEMA * 0.92 + rawMs * 0.08;
-    // 可变步长子步进：每一帧都推进模拟（最长 1/60 s 一步），
-    // 在 90/120/144Hz 屏幕上不再出现“重复帧”造成的抖动，60Hz 下行为与之前一致。
+    // 1/60 s
+    // 90/120/144Hz “ ” 60Hz
     let remaining = dt;
     let steps = 0;
     const simStart = performance.now();
@@ -3316,15 +3316,15 @@ function init() {
     }
     updateCamera(simT, dt);
     simEMA = simEMA * 0.9 + (performance.now() - simStart) * 0.1;
-    // 自适应画质：优先保持画质与清晰度。启动阶段的着色器编译会造成短暂尖峰，
-    // 因此等 6 秒后、以 1.2 秒为间隔连续 3 次低于约 47 FPS 才降档，避免“误降档”。
-    // 只降不升：rAF 在 60Hz 屏上会封顶 16.7ms，此时无法判断高画质是否还有余量；
-    // 需要更高画质可由用户手动选择。
-    // 自适应分辨率（以真实帧间隔为准）：
-    // Metal/ANGLE 上 gl.finish 不会真正等待 GPU，用它测出的“负载”永远很低，导致 GPU 吃满时停在 40 帧不降。
-    // 现在直接看帧间隔：低于约 57 帧就平滑降低渲染像素（CAS 锐化保持清晰），有余量时再缓慢回升；
-    // 浏览器本身封顶 30Hz（嵌入式预览、低电量模式）的情况通过“帧间隔恒定在 33ms 附近、几乎无抖动”识别并忽略。
-    // 秘术施放期间锁定全分辨率：这十几秒的电影镜头宁可偶尔掉帧，也不能糊；照片和特效必须锐利
+    //
+    // 6 1.2 3 47 FPS “ ”
+    // rAF 60Hz 16.7ms
+    //
+    //
+    // Metal/ANGLE gl.finish GPU “ ” GPU 40
+    // 57 CAS
+    // 30Hz “ 33ms ”
+    //
     const spellSharp = spell.isActive();
     if (spellSharp && dynResScale < SPELL_RES_FLOOR) {
       dynResScale = SPELL_RES_FLOOR;
@@ -3513,7 +3513,7 @@ function init() {
     if (!pointerStart || Math.hypot(event.clientX - pointerStart.x, event.clientY - pointerStart.y) > 6) { pointerStart = null; return; }
     pointerStart = null;
     if (spell.isActive()) {
-      // 秘术互动: while an ultimate plays, every tap on the sky blooms a firework in its colours,
+      // : while an ultimate plays, every tap on the sky blooms a firework in its colours,
       // plus (for the signature ultimates) a burst of its own icons — snowflakes, stars, butterflies, hearts
       setRayPointer(event);
       raycaster.ray.at(34, emptyPoint);
@@ -3726,7 +3726,7 @@ function init() {
     if (viewerOpen || galleryOpen) return;
     const lower = event.key.toLowerCase();
 
-    // 圣诞雪橇：R 起飞/降落；飞行中 Shift 加速 · 空格投礼物 · V 切换视角 · Esc 降落
+    // Santa Sleigh R / Shift · · V · Esc
     if (lower === 'r' && !event.repeat && !event.metaKey && !event.ctrlKey) {
       event.preventDefault();
       setSleighRide(!sleighRide.isActive());
@@ -3857,7 +3857,7 @@ function init() {
     camera.aspect = window.innerWidth / window.innerHeight;
     if (paused) camera.fov = panoramaFov();
     camera.updateProjectionMatrix();
-    // 窗口尺寸变化时重新套用像素预算（不要把 2x Retina 尺寸直接乘进渲染目标）
+    // 2x Retina
     applyRenderResolution(QUALITY_PRESETS[qualityTier] || QUALITY_PRESETS.high);
     if (paused) draw(simT, true);
   }
@@ -3948,7 +3948,7 @@ function init() {
     };
   }
 
-  // 默认进入沉浸电影模式：只保留 3D 画面与右上角“退出沉浸观影”按钮。
+  // 3D “ ”
   setCinemaMode(true);
   sample(0, 1 / 60, true);
   updateCamera(0, 1 / 60, true);

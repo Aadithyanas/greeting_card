@@ -586,7 +586,7 @@ export function createWinterFestival(scene) {
   });
 
   // =========================================================================
-  // 6. "MERRY CHRISTMAS · 圣诞快乐" STAR CONSTELLATION THAT ASSEMBLES IN THE SKY
+  // 6. "MERRY CHRISTMAS · Merry Christmas" STAR CONSTELLATION THAT ASSEMBLES IN THE SKY
   // =========================================================================
   const skyText = (() => {
     const cw = 1024;
@@ -964,7 +964,7 @@ export function createWinterFestival(scene) {
           else if (ct2 < 15) { form = 1; alpha = 1; }
           else if (ct2 < 20) { form = 1 - (ct2 - 15) / 5; alpha = 1 - (ct2 - 15) / 5; }
         }
-        // another effect (e.g. the 五行天降 spell) can take over the sky text for a while
+        // another effect (e.g. the Five Elements spell) can take over the sky text for a while
         skyTextMute += ((skyTextSuppressed ? 1 : 0) - skyTextMute) * 0.08;
         alpha *= 1 - skyTextMute;
         skyText.mat.uniforms.uForm.value = form;

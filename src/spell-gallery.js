@@ -1,22 +1,22 @@
 import * as THREE from 'three';
 
 /**
- * 秘术卷轴 · per-mode photo galleries for the finale.
+ * Arcane Scrolls · per-mode photo galleries for the finale.
  *
  * Each ultimate shows the photos its own way — its own layout, its own card material, its own entrance and
  * its own exit:
  *
- *   frost    冰镜王冠 — tall ice mirrors rise out of the snow in an arc behind the tree, frozen over; the frost
+ *   frost    Frost Mirror Crown — tall ice mirrors rise out of the snow in an arc behind the tree, frozen over; the frost
  *                      cracks off cell by cell to reveal each photo; floating ice shards carry more photos above
  *                      the words. Exit: they shatter into light.
- *   starfall 星图     — every photo falls from the sky as a meteor into its place on a star map ringing the words,
+ *   starfall Star Map     — every photo falls from the sky as a meteor into its place on a star map ringing the words,
  *                      materialising out of stardust; golden constellation lines join them. Exit: they rise back
  *                      into the sky as stars.
- *   phoenix  羽翼     — photos burst out of the phoenix as burning feathers, fanned out in two great wings that
+ *   phoenix  Phoenix Wings     — photos burst out of the phoenix as burning feathers, fanned out in two great wings that
  *                      beat with it; each photo burns *into* existence. Exit: they burn away.
- *   galaxy   星轨行星 — photos are planets on three inclined Kepler orbits; each is stretched out of the
+ *   galaxy   Orbital Planets — photos are planets on three inclined Kepler orbits; each is stretched out of the
  *                      singularity and scanned in like a hologram. Exit: spiral back into the centre.
- *   heart    心形相册 — polaroids flutter down like petals, flipping as they fall, onto a giant heart outline;
+ *   heart    Heart Album — polaroids flutter down like petals, flipping as they fall, onto a giant heart outline;
  *                      a heart-shaped iris opens on each photo and the whole heart beats. Exit: drawn into the
  *                      heart's centre.
  */

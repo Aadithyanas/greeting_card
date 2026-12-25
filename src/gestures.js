@@ -107,7 +107,7 @@ export class GestureController {
     this.callbacks = callbacks;
     this.canvas = document.getElementById('hand-canvas');
     this.context = this.canvas?.getContext('2d') || null;
-    // 'skeleton' = 隐私优先，只画手部骨骼；'person' = 摄像头画面 + 骨骼叠加
+    // 'skeleton' = 'person' = +
     this.previewMode = 'skeleton';
     this.video = document.createElement('video');
     this.video.muted = true;
@@ -404,7 +404,7 @@ export class GestureController {
     }
   }
 
-  // ---- 五行天降 easter egg: ✊ draw TWO circles → 🖐 spread all five fingers ----
+  // ---- Five Elements easter egg: ✊ draw TWO circles → 🖐 spread all five fingers ----
   // Forgiving by design: circles can be small and a bit wobbly, brief mis-reads of the fist are tolerated,
   // the angle is accumulated incrementally around a slowly-following centre (so it never needs a perfect
   // loop), and after charging there are 4 s to open the hand.

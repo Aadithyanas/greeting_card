@@ -7,11 +7,11 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
  *
  * The rider sits in a candy-lacquered sleigh pulled by five reindeer (Rudolph leads, glowing nose,
  * fairy lights twinkling on every antler). Four tours:
- *   grand  · 环游全景  — tree corkscrew → carousel → clock tower → sky photo gallery over the palace
+ *   grand  · Grand Tour  — tree corkscrew → carousel → clock tower → sky photo gallery over the palace
  *                         (with a barrel roll) → Ferris-wheel orbit → back over the market
- *   tree   · 圣诞树螺旋 — a double corkscrew up around the Christmas tree and a wide spiral down
- *   fair   · 游乐园    — a figure-eight around the Ferris wheel and the carousel, over the tree
- *   album  · 星空相册  — a high aurora loop lined with floating photos from the album
+ *   tree   · Star Tree Tour — a double corkscrew up around the Christmas tree and a wide spiral down
+ *   fair   · Fairground    — a figure-eight around the Ferris wheel and the carousel, over the tree
+ *   album  · Moon Peak  — a high aurora loop lined with floating photos from the album
  * Star rings to fly through, rainbow ribbon trails from the runners, stardust, speed streaks,
  * fireworks blooming along the route, sightseeing callouts, and gifts that burst on landing.
  */
@@ -1624,20 +1624,20 @@ export function createSleighRide(scene, { onRing, onGiftLand, onLap, onSight, on
         const hb = levelBasis(dt);
         const outward = sideOut(dt);
         if (view === 1) {
-          // 追随视角: behind and above, offset to the open side so the sleigh and the scenery share the frame
+          // Chase Cam: behind and above, offset to the open side so the sleigh and the scenery share the frame
           const side = lookIn.x * 3 + outward * (onTour() ? (tourS < 2 ? 5 : 3) : 1.5);
           basisPoint(hb, side, 5.4 + lookIn.y * 1.5, -14, tmp);
           followTo(tmp, dt, 3.2);
           basisPoint(hb, 0, 1.6, 7, camLook);
           if (onTour()) camLook.lerp(tourFocus(focusPt), tourS < 1.85 ? 0.5 : tourS > 4 ? 0.35 : 0.18);
         } else if (view === 2) {
-          // 侧拍镜头: a camera car flying alongside on the open side, slightly ahead, looking back across the team
+          // Side Cam: a camera car flying alongside on the open side, slightly ahead, looking back across the team
           basisPoint(hb, (onTour() ? Math.sign(outward) || 1 : 1) * (11 + lookIn.x * 3), 2.6 + lookIn.y * 2, 6.5, tmp);
           followTo(tmp, dt, 2.6);
           basisPoint(hb, 0, 1.4, 3.2, camLook);
           if (onTour() && tourS < 1.85) camLook.lerp(focusPt.set(0, 6.5, 0), 0.25);
         } else {
-          // 环绕镜头: a slow world-space orbit around the sleigh (independent of its heading)
+          // Orbit Cam: a slow world-space orbit around the sleigh (independent of its heading)
           orbitA += dt * 0.11 + lookIn.x * dt * 0.8;
           tmp.set(Math.cos(orbitA) * 15, 4 + lookIn.y * 2.5, Math.sin(orbitA) * 15).add(rig.position);
           followTo(tmp, dt, 3);

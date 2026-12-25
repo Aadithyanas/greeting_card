@@ -358,7 +358,7 @@ export function createOpenWorldPlayer(scene, textures, { fireworks, audio, magic
   // =========================================================================
   const weaponMeshes = {};
 
-  // (1) Frostblade (极光霜刃) — blade sweeps along +Z out of grip
+  // (1) Frostblade (Aurora Frostblade) — blade sweeps along +Z out of grip
   {
     const g = new THREE.Group();
     const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.026, 0.28, 8), leatherMat);
@@ -381,7 +381,7 @@ export function createOpenWorldPlayer(scene, textures, { fireworks, audio, magic
     weaponMeshes.frostblade = g;
   }
 
-  // (2) Royal Snowblaster (皇家雪炮) — aims straight along +Z
+  // (2) Royal Snowblaster (Royal Snowblaster) — aims straight along +Z
   {
     const g = new THREE.Group();
     const body = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.14, 0.56), new THREE.MeshStandardMaterial({ color: 0x3b2316, roughness: 0.55 }));
@@ -406,7 +406,7 @@ export function createOpenWorldPlayer(scene, textures, { fireworks, audio, magic
     weaponMeshes.snowblaster = g;
   }
 
-  // (3) Aurora Starstaff (极光星杖) — tall spinning astrolabe staff
+  // (3) Aurora Starstaff (Aurora Starstaff) — tall spinning astrolabe staff
   {
     const g = new THREE.Group();
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.028, 1.85, 10), goldMat);
@@ -429,7 +429,7 @@ export function createOpenWorldPlayer(scene, textures, { fireworks, audio, magic
     weaponMeshes.starstaff = g;
   }
 
-  // (4) Festival Firework RPG (盛典礼花炮) — horizontal shoulder-mounted GTA rocket tube (+Z)
+  // (4) Festival Firework RPG (Festival Firework RPG) — horizontal shoulder-mounted GTA rocket tube (+Z)
   {
     const g = new THREE.Group();
     const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.092, 1.32, 14), coatMat);
