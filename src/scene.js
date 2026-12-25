@@ -111,9 +111,12 @@ async function init() {
   scene.environment = environmentMap.texture;
   scene.environmentIntensity = 1.18;
 
+  const setLoadPct = (pct, msg) => window.__setLoadingProgress?.(pct, msg);
+  setLoadPct(28, 'PREPARING WINTER TEXTURES');
   // Shared procedural PBR texture suite
   const textures = createProceduralTextures();
   await yieldUi();
+  setLoadPct(44, 'SCULPTING ALPINE MOUNTAINS & TREE');
 
   // Luminous Three-Point + Practical Cinematic Lighting Rig
   const hemisphere = new THREE.HemisphereLight(MOOD_PRESETS.aurora.hemiSky, MOOD_PRESETS.aurora.hemiGround, MOOD_PRESETS.aurora.hemiIntensity);
@@ -159,15 +162,18 @@ async function init() {
   const environment = captureRoots(() => createEnvironment(scene, camera, textures));
   const tree = createChristmasTree(scene, textures);
   await yieldUi();
+  setLoadPct(60, 'BUILDING PALACE & VILLAGE LANDMARKS');
   const landmarks = captureRoots(() => createWorldLandmarks(scene, textures));
   const fauna = captureRoots(() => createWorldFauna(scene));
   const expansion = captureRoots(() => createWorldExpansion(scene, textures));
   await yieldUi();
+  setLoadPct(76, 'AWAKENING AURORA SKY & FESTIVAL');
   const skySpectacle = createSkySpectacle(scene);
   const skyMountainDecor = createSkyMountainDecor(scene);
   const grandArch = captureRoots(() => createGrandArchitecture(scene, textures));
   const festival = captureRoots(() => createWinterFestival(scene));
   await yieldUi();
+  setLoadPct(90, 'PREPARING SLEIGH & POST-PROCESSING');
   // Observe ~3.6 s of live animation, then merge every leaf that never moved relative to its parent.
   const staticBatcher = createStaticBatcher(batchRoots, {
     onDone: ({ removed, added, ms }) => {

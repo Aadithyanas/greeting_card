@@ -689,63 +689,78 @@
     <div id="loading" class="loading-screen">
       <div class="loading-curtain loading-curtain-left" aria-hidden="true"></div>
       <div class="loading-curtain loading-curtain-right" aria-hidden="true"></div>
+      <div class="loading-frost-bokeh" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
       <div class="loading-seam" aria-hidden="true"></div>
       <div class="loading-core">
-        <div class="loading-sigil">✦</div>
-        <div id="loading-countdown" class="loading-countdown count-zoom" aria-live="polite">5</div>
-        <p id="loading-label">ENTERING CHRISTMAS WONDERLAND</p>
+        <div class="frozen-flake-wrap" aria-hidden="true">
+          <div class="frozen-flake-halo"></div>
+          <svg class="frozen-snowflake" viewBox="0 0 200 200">
+            <defs>
+              <linearGradient id="frostCrystal" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#ffffff"/>
+                <stop offset="48%" stop-color="#c4e2ff"/>
+                <stop offset="100%" stop-color="#76acdf"/>
+              </linearGradient>
+              <g id="frost-arm">
+                <!-- Main crystalline spine -->
+                <path fill="url(#frostCrystal)" d="M100 12 L103.8 24 L102.5 96 L97.5 96 L96.2 24 Z"/>
+                <!-- Upper feathery fern-dendrite side crystals -->
+                <path fill="url(#frostCrystal)" d="M100 25 L114 14 L117 19 L102 32 L123 23 L125 28 L102 41 L129 34 L130 40 L102 51 L124 48 L124 53 L102 60 L118 59 L118 64 L101 69 Z"/>
+                <path fill="url(#frostCrystal)" d="M100 25 L86 14 L83 19 L98 32 L77 23 L75 28 L98 41 L71 34 L70 40 L98 51 L76 48 L76 53 L98 60 L82 59 L82 64 L99 69 Z"/>
+                <!-- Inner hexagonal crystal ribs & facet cuts -->
+                <path fill="url(#frostCrystal)" d="M100 69 L116 74 L119 79 L102 77 L102 88 L112 91 L100 97 L88 91 L98 88 L98 77 L81 79 L84 74 Z"/>
+              </g>
+            </defs>
+            <g class="frozen-flake-arms">
+              <use href="#frost-arm"/>
+              <use href="#frost-arm" transform="rotate(60 100 100)"/>
+              <use href="#frost-arm" transform="rotate(120 100 100)"/>
+              <use href="#frost-arm" transform="rotate(180 100 100)"/>
+              <use href="#frost-arm" transform="rotate(240 100 100)"/>
+              <use href="#frost-arm" transform="rotate(300 100 100)"/>
+              <polygon points="100,82 115,91 115,109 100,118 85,109 85,91" fill="none" stroke="#e4f3ff" stroke-width="2.2"/>
+              <circle cx="100" cy="100" r="6" fill="#ffffff"/>
+            </g>
+          </svg>
+        </div>
+        <p id="loading-label">FROZEN WINTER LOADING · <b id="loading-pct">8%</b></p>
         <div class="loading-line"><span id="loading-bar"></span></div>
       </div>
     </div>
     <script>
       (() => {
         const screen = document.getElementById('loading');
-        const numEl = document.getElementById('loading-countdown');
         const barEl = document.getElementById('loading-bar');
+        const pctEl = document.getElementById('loading-pct');
         const labelEl = document.getElementById('loading-label');
-        if (!screen || !numEl) return;
-        let lastVal = -1;
-        let timerDone = false;
-        let sceneDone = Boolean(window.__SCENE_READY__);
+        if (!screen) return;
+        let currentPct = 8;
         let splitStarted = false;
-        const STEP_MS = 820;
-        const startAt = performance.now();
-        const triggerSplit = () => {
-          if (splitStarted || !timerDone || !sceneDone) return;
-          splitStarted = true;
-          screen.classList.add('splitting');
-          setTimeout(() => screen.classList.add('finished'), 1050);
+        const paintProgress = (pct, msg) => {
+          currentPct = Math.max(currentPct, Math.min(100, Math.round(pct)));
+          if (barEl) barEl.style.width = `${currentPct}%`;
+          if (pctEl) pctEl.textContent = `${currentPct}%`;
+          if (msg && labelEl) {
+            labelEl.childNodes[0].textContent = `${msg} · `;
+          }
         };
+        paintProgress(8);
+        // Gentle early micro-creep while JS chunks parse before scene stage reports
+        const creepTimer = setInterval(() => {
+          if (currentPct < 24 && !splitStarted) paintProgress(currentPct + 2);
+        }, 120);
+        window.__setLoadingProgress = (pct, msg) => paintProgress(pct, msg);
         window.__onSceneReadyForLoading = () => {
-          sceneDone = true;
-          if (timerDone && labelEl) labelEl.textContent = 'WONDERLAND READY';
-          triggerSplit();
+          if (splitStarted) return;
+          splitStarted = true;
+          clearInterval(creepTimer);
+          paintProgress(100, 'WONDERLAND CRYSTAL READY');
+          setTimeout(() => {
+            screen.classList.add('splitting');
+            setTimeout(() => screen.classList.add('finished'), 950);
+          }, 180);
         };
-        const updateStep = (val) => {
-          if (val === lastVal) return;
-          lastVal = val;
-          numEl.textContent = String(val);
-          numEl.classList.remove('count-zoom');
-          void numEl.offsetWidth;
-          numEl.classList.add('count-zoom');
-          if (barEl) barEl.style.width = `${Math.round(((6 - val) / 6) * 100)}%`;
-        };
-        const tick = (now) => {
-          const stepIdx = Math.floor((now - startAt) / STEP_MS);
-          const val = Math.max(0, 5 - stepIdx);
-          updateStep(val);
-          if (stepIdx < 5) {
-            requestAnimationFrame(tick);
-            return;
-          }
-          if (!timerDone) {
-            timerDone = true;
-            if (!sceneDone && labelEl) labelEl.textContent = 'FINALIZING 3D WONDERLAND…';
-            setTimeout(triggerSplit, 280);
-          }
-        };
-        updateStep(5);
-        requestAnimationFrame(tick);
+        if (window.__SCENE_READY__) window.__onSceneReadyForLoading();
       })();
     </script>
     <!-- Santa Sleigh Sky Tour -->
